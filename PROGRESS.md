@@ -56,5 +56,21 @@
 - Commit `a5aee8e94169815ceef54f4733e47ca6e5ce7022`: integrado o smoke no API CI.
 - Commit `5ba732eebb76b6538df53dea1c376a2d88bd5c14`: acrescentado teste de rollback da revogação quando `commit()` falha.
 - Commit `e5873195ec5c78986d2a981717d0980b22624a5e`: corrigido o estado histórico da secção 11 do contrato Edge ACK.
-- **Validação dos novos incrementos pendente:** não foram executados testes localmente nesta sessão e ainda não foi consultada a conclusão dos workflows disparados pelo SHA final. Não declarar o smoke nem o novo teste aprovados até confirmar API CI, Quality Gates, Security Scans e Docker Compose no mesmo SHA.
+- **Validação CI concluída no SHA `b8a5f22681e45efba6149c009f9a11bfc1117bd8`:** API CI `46312298756`, Quality Gates `46312298798`, Security Scans `46312298688` e Docker Compose `46312298657` — os quatro com estado `completed`, conclusão `success` e `head_sha` correspondente.
+- No API CI, o passo `Verify PostgreSQL concurrent Edge device capability grants`, a auditoria estrita de rotas e a suite API terminaram com SUCCESS. O Quality Gates confirmou os testes API/compilação e o build Web; Security Scans confirmou ZAP, Gitleaks e auditorias de dependências; Docker Compose confirmou a stack e os perfis de demonstração.
+- Não foram executados testes localmente nesta sessão; a evidência apresentada é exclusivamente da CI.
 - A fase global `EDGE-OPERATIONAL-RBAC-01` continua aberta. Provisionamento administrativo e semântica de dispositivos DISABLED/reactivados não foram alterados; a registry ACK permanece opt-in/desactivada por omissão.
+
+
+## EDGE-CAPABILITY-SERVICE-TESTS-01 — validação final concluída (2026-11-29)
+
+- SHA de código validado: `b8a5f22681e45efba6149c009f9a11bfc1117bd8`.
+- API CI / PostgreSQL 16 — SUCCESS (Run `46312298756`).
+- Smart Shelf quality gates — SUCCESS (Run `46312298798`).
+- Smart Shelf security scans — SUCCESS (Run `46312298688`).
+- Demo Docker Compose Smoke — SUCCESS (Run `46312298657`).
+- Os quatro runs foram consultados individualmente e todos reportam `head_sha` igual ao SHA validado.
+- O smoke concorrente confirmou uma única concessão activa `ack.accepted`, um evento de auditoria `GRANTED` e conflito 409 para a chamada concorrente. O passo do smoke terminou com SUCCESS.
+- O teste de rollback da revogação foi incluído na suite API, que terminou com SUCCESS.
+- O contrato, TODO e PROGRESS foram actualizados em commits documentais posteriores ao SHA testado; estes commits não alteraram código ou workflows. O SHA de código validado mantém-se `b8a5f22681e45efba6149c009f9a11bfc1117bd8`.
+- `EDGE-OPERATIONAL-RBAC-01` continua aberta: a conclusão destes testes não fecha a auditoria integral dos call sites, a matriz HTTP RBAC/isolation, nem as decisões operacionais de provisionamento e reactivação de dispositivos.
