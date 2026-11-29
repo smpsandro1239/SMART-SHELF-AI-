@@ -179,6 +179,11 @@ jobs:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/smart_shelf_ci
           APP_ENV: test
         run: python scripts/postgres_edge_worker_outage_smoke.py
+      - name: Verify PostgreSQL concurrent Edge device capability grants
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/smart_shelf_ci
+          APP_ENV: test
+        run: python scripts/postgres_edge_device_capability_smoke.py
       - name: Verify PostgreSQL Edge task acknowledgement atomicity, concurrency, fencing and immutability
         env:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/smart_shelf_ci
