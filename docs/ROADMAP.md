@@ -1,20 +1,14 @@
-## 2026-11-27 — Observabilidade histórica Edge: política e contrato aprovados
+## 2026-11-29 — Observabilidade histórica Edge: implementação e validação concluídas
 
-Foi aprovada retenção de **90 dias** para agregações de 15 minutos, agregações diárias e eventos operacionais do supervisor. As fontes de verdade de negócio (inbox, estado de processamento, ACK, revisões humanas, auditoria de dispositivos e telemetria actual) ficam fora desta política e não recebem purga automática nesta fase.
+A migration 0105, o agregador independente, UPSERT idempotente, checkpoints transaccionais, isolamento multi-loja, writer assíncrono do supervisor e retenção em lotes de 90 dias estão implementados. A fonte de `events_received` é exclusivamente a inbox durável. A política não purga inbox, processing, ACK, revisões humanas, auditoria de dispositivos ou inventário; não existe endpoint público de métricas.
 
-A implementação deverá usar um agregador independente do Edge Worker, com janelas UTC, UPSERT idempotente, checkpoints transaccionais, isolamento multi-loja e retenção em lotes limitados. Os eventos do supervisor terão campos allowlisted, sem payloads, segredos ou texto de excepção. Não serão inferidos pedidos rejeitados/duplicados que não tenham registo durável, nem será criado um ledger de cada tentativa individual nesta primeira versão. Não haverá endpoint público de métricas.
+A regressão de chegada tardia prova que eventos inseridos depois da primeira agregação, mas com `received_at` dentro de janelas já fechadas, actualizam os agregados 15m e diários. O replay repetido mantém uma única linha por identidade e não avança indevidamente os checkpoints. O smoke PostgreSQL 16 também valida esta situação com replay concorrente e mantém as provas de rollback, isolamento, writer e retenção.
+
+O Docker Compose smoke valida o worker em execução e healthy, heartbeat recente, ausência de reinícios durante a observação, utilizador 65532:65532, root filesystem read-only, capabilities removidas, no-new-privileges e tmpfs `/tmp` com escrita permitida, sem escrita na imagem.
+
+**Validação final:** SHA `8492818b0f6adf41c27790382780fbb9fee1dc99`; API CI [46221938629](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938629), Quality Gates [46221938611](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938611), Security Scans [46221938678](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938678) e Docker Compose [46221938618](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938618) — todos SUCCESS. API CI: 1815 passed, 1 skipped; smoke PostgreSQL 16 e regressão de chegada tardia passaram.
 
 Contrato: [edge-observability-retention-contract.md](architecture/edge-observability-retention-contract.md).
-
-**Estado:** contrato e política documentados; migration, modelos, agregador, processo Docker e testes ainda não implementados nem validados.
-
-## 2026-11-27 — Revisão humana append-only das declarações Edge COMPLETED
-
-Implementado um ledger próprio `edge_task_acknowledgement_reviews` para decisões `APPROVED`/`REJECTED` sobre ACK `COMPLETED` com resultado `REVIEW_REQUIRED`. A migration 0104 liga review, ACK, tarefa e loja através de FKs compostas, exige actor e guarda decisão, motivo, referência de evidência, idempotency key e timestamp UTC. Triggers PostgreSQL/SQLite impedem UPDATE/DELETE.
-
-O serviço bloqueia a tarefa e o ACK antes de verificar idempotência e inserir o registo. A chave é única por store/ACK/actor; replay idêntico devolve o registo anterior e payload diferente gera conflito. A API tem POST/GET autenticados e a política explícita limita a ADMIN/SUPERVISOR; supervisor só consulta/escreve na própria loja. O ledger de revisão é o registo de auditoria atómico. A operação não actualiza tarefa, ACK, snapshots, movimentos ou inventário.
-
-Foram acrescentados testes de serviço, API e migration SQLite. Não foram executados testes locais nesta ronda; validação PostgreSQL 16 e workflows no SHA final pendentes. Foi acrescentado `postgres_edge_task_acknowledgement_review_smoke.py`: duas chamadas HTTP concorrentes com a mesma chave aguardam a mesma linha de tarefa, e o ensaio verifica os dois bloqueios em `pg_stat_activity`, um único registo e respostas 201/200. A validação deste smoke permanece pendente.
 
 ---
 

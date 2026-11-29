@@ -1,10 +1,14 @@
-## Observabilidade histórica Edge — implementação publicada e validação adicional (2026-11-28)
+## Observabilidade histórica Edge — validação adicional concluída (2026-11-29)
 
-A implementação base está publicada: o processo `edge-observability-worker` agrega eventos duráveis da inbox em janelas UTC de 15 minutos e diárias, com UPSERT idempotente e checkpoints transaccionais; o writer assíncrono do supervisor persiste apenas eventos allowlisted; a retenção configurável remove em lotes apenas agregados e eventos do supervisor (90 dias por omissão). O serviço é independente do Edge Event Worker e não expõe endpoint ou porta de métricas.
+O processo independente `edge-observability-worker` agrega eventos duráveis da inbox em janelas UTC de 15 minutos e diárias, com UPSERT idempotente, checkpoints transaccionais e retenção configurável de 90 dias. O writer assíncrono do supervisor persiste apenas eventos allowlisted. O serviço não expõe endpoint ou porta pública de métricas e não altera inbox, processing, ACK, revisão humana, auditoria de dispositivos ou inventário.
 
-A observabilidade é secundária: falhas de agregação, retenção ou persistência nunca podem afectar ingestão, processamento, ACK, revisão humana ou inventário. A inbox, processing, ACK, revisões humanas, auditoria de dispositivos e telemetria actual permanecem fora da política de purga. A fonte da métrica `events_received` é exclusivamente a inbox durável; não são estimadas rejeições ou duplicados não persistidos.
+A regressão de chegada tardia foi acrescentada à suite existente: depois da primeira agregação, são inseridos eventos com `received_at` dentro das janelas já agregadas. O replay corrige os totais de 15 minutos e diários, preserva os checkpoints e não cria agregados duplicados. O mesmo cenário é exercitado no smoke PostgreSQL 16, incluindo replay concorrente.
 
-A validação operacional específica PostgreSQL 16 está a ser reforçada com testes do writer assíncrono, interrupção de transacção, replay concorrente e prova de que a retenção não altera ledgers de negócio. O contrato detalhado está em [docs/architecture/edge-observability-retention-contract.md](docs/architecture/edge-observability-retention-contract.md).
+O Docker Compose smoke valida o serviço em estado running/healthy, heartbeat recente, ausência de reinícios durante a observação, UID/GID 65532:65532, root filesystem read-only, capabilities removidas, `no-new-privileges`, tmpfs `/tmp` com noexec/nosuid/nodev e impossibilidade de escrita na imagem.
+
+**Validação final:** SHA `8492818b0f6adf41c27790382780fbb9fee1dc99`; API CI [46221938629](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938629), Quality Gates [46221938611](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938611), Security Scans [46221938678](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938678) e Docker Compose [46221938618](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938618) — todos SUCCESS. API CI: 1815 passed, 1 skipped; smoke PostgreSQL 16 e regressão de chegada tardia passaram.
+
+Contrato: [docs/architecture/edge-observability-retention-contract.md](docs/architecture/edge-observability-retention-contract.md).
 
 ---
 

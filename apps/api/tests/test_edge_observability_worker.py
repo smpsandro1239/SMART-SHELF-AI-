@@ -1,4 +1,4 @@
-"""Service tests for bounded aggregation, idempotency, and late-arrival replay."""
+"""Validated service coverage for UTC aggregation, idempotency, and late-arrival replay."""
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 

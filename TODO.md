@@ -1,15 +1,17 @@
 ## P1 — Observabilidade histórica Edge e retenção (2026-11-27)
 
-**Decisão aprovada:** retenção de 90 dias para agregações de 15 minutos, agregações diárias e eventos operacionais do supervisor. As fontes de verdade de negócio ficam fora desta política.
+**Estado: implementada e validada.** Retenção de 90 dias para agregações de 15 minutos, agregações diárias e eventos operacionais do supervisor. As fontes de verdade de negócio ficam fora desta política.
 
-- [x] Criar migration 0105 posterior a 0104 para agregados, checkpoints e eventos operacionais do supervisor; validada em PostgreSQL 16 e CI (8966ffdf91bf6d81437cc504f337b15cfce4db13).
-- [ ] Implementar/validar agregador independente do Edge Worker, com janelas UTC de 15 minutos/diárias, UPSERT idempotente e checkpoints transaccionais.
+- [x] Criar migration 0105 posterior a 0104 para agregados, checkpoints e eventos operacionais do supervisor; validada em PostgreSQL 16.
+- [x] Implementar agregador independente do Edge Worker, com janelas UTC de 15 minutos/diárias, UPSERT idempotente e checkpoints transaccionais.
 - [x] Derivar `events_received` exclusivamente da inbox durável, com isolamento por loja; não inferir rejeições ou duplicados não persistidos.
 - [x] Persistir eventos do supervisor de forma assíncrona, best-effort e com allowlist; sem payloads, segredos ou texto de excepção.
 - [x] Implementar retenção configurável (default 90 dias), em lotes limitados e sem purga das fontes de verdade.
-- [ ] Testar replay, atraso, janelas UTC, isolamento multi-loja, concorrência PostgreSQL 16, falha do agregador e retenção.
+- [x] Testar replay, chegada tardia, janelas UTC, isolamento multi-loja, concorrência PostgreSQL 16, rollback de transacção e retenção.
 - [x] Integrar processo independente no Docker Compose com hardening e healthcheck; sem endpoint público/porta adicional.
-- [ ] Validar API CI/PostgreSQL 16, Quality Gates, Security Scans e Docker Compose no mesmo SHA.
+- [x] Validar API CI/PostgreSQL 16, Quality Gates, Security Scans e Docker Compose no mesmo SHA.
+
+**Validação final:** SHA `8492818b0f6adf41c27790382780fbb9fee1dc99`; API CI [46221938629](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938629), Quality Gates [46221938611](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938611), Security Scans [46221938678](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938678) e Docker Compose [46221938618](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938618) — todos SUCCESS. API CI: 1815 passed, 1 skipped; smoke PostgreSQL 16 e regressão de chegada tardia passaram.
 
 Contrato: [docs/architecture/edge-observability-retention-contract.md](docs/architecture/edge-observability-retention-contract.md).
 
