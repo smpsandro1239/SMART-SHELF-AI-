@@ -800,6 +800,7 @@ class ReplenishmentTask(Base):
         CheckConstraint("status IN ('PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')", name="ck_task_status"),
         CheckConstraint("requested_quantity IS NULL OR requested_quantity > 0", name="ck_task_quantity_positive"),
         CheckConstraint("task_version > 0", name="ck_replenishment_task_version_positive"),
+        CheckConstraint("length(trim(task_type)) BETWEEN 1 AND 32", name="ck_replenishment_task_type_nonempty"),
         CheckConstraint("estimated_duration_minutes BETWEEN 1 AND 480", name="ck_task_estimated_duration_positive"),
         UniqueConstraint("id", "store_id", name="uq_replenishment_task_id_store"),
         Index(

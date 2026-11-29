@@ -211,6 +211,27 @@ def test_acknowledgement_denied_after_capability_revocation(ack_db):
     assert db.query(models.EdgeTaskAcknowledgement).count() == 0
 
 
+def test_regrant_does_not_restore_old_assignment_capability(ack_db):
+    db, _task_id, event = ack_db
+    old_grant = db.query(models.EdgeDeviceCapabilityGrant).filter_by(capability_key="ack.completed").one()
+    from app.edge_device_capability_service import revoke_edge_device_capability
+    revoke_edge_device_capability(db, grant_id=old_grant.id,
+                                  actor=db.query(models.User).filter_by(role="SUPERVISOR").one(),
+                                  reason="Rotação de capacidade")
+    new_grant = grant_edge_device_capability(
+        db, store_id=event["store_id"], device_id=event["device_id"],
+        capability_key="ack.completed",
+        actor=db.query(models.User).filter_by(role="SUPERVISOR").one(),
+        reason="Nova concessão explícita",
+    )
+    assert new_grant.id != old_grant.id
+    from app.edge_event_errors import EdgeEventHandlerError
+    with pytest.raises(EdgeEventHandlerError) as error:
+        apply_edge_task_acknowledgement(db, event)
+    assert error.value.code == "DEVICE_CAPABILITY_NOT_AUTHORIZED"
+    assert db.query(models.EdgeTaskAcknowledgement).count() == 0
+
+
 def test_legacy_assignment_without_action_scope_denies_ack(ack_db):
     db, _task_id, event = ack_db
     created = db.query(models.EdgeDeviceTaskAssignmentEvent).filter_by(event_type="CREATED").one()

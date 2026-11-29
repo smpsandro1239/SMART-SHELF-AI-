@@ -5,7 +5,8 @@
 - [x] Classificação formal `REPLENISHMENT` das tarefas existentes através da migration.
 - [x] Snapshot de IDs/versões das concessões na associação, sem aumento retroactivo de permissões.
 - [x] Revalidação da concessão activa no ACK; revogação invalida imediatamente a autorização.
-- [ ] Executar testes SQLite/PostgreSQL 16, validar migration e corrigir eventuais falhas.
+- [x] Migration PostgreSQL 16 executada com sucesso; smoke de ACK actualizado após detectar dependência de grants explícitos.
+- [ ] Executar novamente smoke PostgreSQL de ACK e suite SQLite/PostgreSQL 16 no SHA corrigido.
 - [ ] Executar os quatro workflows de CI no mesmo SHA e actualizar PROGRESS com evidência.
 
 Capacidades físicas continuam fora do âmbito e não são aceites nem concedidas. Esta fase não altera `COMPLETED → REVIEW_REQUIRED` nem activa `TASK_ACKNOWLEDGED` por omissão.

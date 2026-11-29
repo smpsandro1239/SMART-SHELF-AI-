@@ -27,6 +27,7 @@ from app.edge_task_assignment_service import (
     create_edge_task_assignment,
     revoke_edge_task_assignment,
 )
+from app.edge_device_capability_service import grant_edge_device_capability
 
 
 
@@ -218,6 +219,17 @@ def _create_race_assignment_and_claim(
 ) -> tuple[int, dict]:
     now = datetime.now(timezone.utc)
     with SessionLocal() as db:
+        has_accept_capability = db.query(models.EdgeDeviceCapabilityGrant.id).filter(
+            models.EdgeDeviceCapabilityGrant.device_id == device_id,
+            models.EdgeDeviceCapabilityGrant.store_id == store_id,
+            models.EdgeDeviceCapabilityGrant.capability_key == "ack.accepted",
+            models.EdgeDeviceCapabilityGrant.revoked_at.is_(None),
+        ).first()
+        if has_accept_capability is None:
+            grant_edge_device_capability(
+                db, store_id=store_id, device_id=device_id, capability_key="ack.accepted",
+                actor=actor, reason="Preparar smoke ACK aceite",
+            )
         assignment = create_edge_task_assignment(
             db, store_id=store_id, task_id=task_id, device_id=device_id,
             actor=actor, reason=f"ACK race {scenario}",
@@ -465,6 +477,14 @@ def main() -> None:
         store_id, task_id, device_id = store.id, task.id, device.device_id
         actor = SimpleNamespace(
             id=user.id, role=user.role, store_id=user.store_id, is_active=True,
+        )
+        grant_edge_device_capability(
+            db, store_id=store_id, device_id=device_id, capability_key="ack.accepted",
+            actor=actor, reason="Permitir ACK aceite no smoke",
+        )
+        grant_edge_device_capability(
+            db, store_id=store_id, device_id=device_id, capability_key="ack.completed",
+            actor=actor, reason="Permitir ACK concluído no smoke",
         )
         assignment = create_edge_task_assignment(
             db,
