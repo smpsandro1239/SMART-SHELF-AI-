@@ -35,7 +35,7 @@ Capacidades físicas continuam fora do âmbito e não são aceites nem concedida
 - [ ] Prosseguir auditoria estrita dos call sites/entrypoints e fechar matriz HTTP RBAC e isolamento multi-store.
 - [ ] Definir percurso administrativo controlado de provisionamento e semântica de desactivação/reactivação de dispositivos, sem introduzir endpoint público por defeito.
 
-**Estado:** fase aberta. A implementação dos novos ensaios e a actualização documental estão publicadas; a sua validação CI ainda não foi confirmada. A registry ACK permanece opt-in/desactivada por omissão.
+**Estado:** a subfase `EDGE-CAPABILITY-SERVICE-TESTS-01` está concluída e validada pela CI no SHA `b8a5f22681e45efba6149c009f9a11bfc1117bd8`. A fase global `EDGE-OPERATIONAL-RBAC-01` permanece aberta exclusivamente para a auditoria operacional abaixo. A registry ACK permanece opt-in/desactivada por omissão.
 
 
 **Evidência CI — SHA `b8a5f22681e45efba6149c009f9a11bfc1117bd8`:**
