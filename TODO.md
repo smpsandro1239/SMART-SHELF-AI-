@@ -11,7 +11,7 @@
 - [x] Integrar processo independente no Docker Compose com hardening e healthcheck; sem endpoint público/porta adicional.
 - [x] Validar API CI/PostgreSQL 16, Quality Gates, Security Scans e Docker Compose no mesmo SHA.
 
-**Validação final:** SHA `8492818b0f6adf41c27790382780fbb9fee1dc99`; API CI [46221938629](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938629), Quality Gates [46221938611](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938611), Security Scans [46221938678](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938678) e Docker Compose [46221938618](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938618) — todos SUCCESS. API CI: 1815 passed, 1 skipped; smoke PostgreSQL 16 e regressão de chegada tardia passaram.
+**Validação final:** SHA `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`; API CI [46222439383](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439383), Quality Gates [46222439356](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439356), Security Scans [46222439352](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439352) e Docker Compose [46222439335](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439335) — todos SUCCESS no mesmo SHA. API CI: 1815 passed, 1 skipped.
 
 Contrato: [docs/architecture/edge-observability-retention-contract.md](docs/architecture/edge-observability-retention-contract.md).
 
@@ -85,16 +85,16 @@ Limite: não foram executados comandos localmente; os resultados provêm dos wor
 
 ## P0 — PostgreSQL Edge worker fault injection (2026-11-27)
 
-### Implementação publicada — execução CI pendente
+### Implementação e validação concluídas — PostgreSQL 16 / CI
 - [x] Adicionar smoke PostgreSQL 16 que distingue `pg_terminate_backend` (uma sessão) da paragem efectiva do serviço PostgreSQL.
 - [x] Restringir a paragem do serviço ao container descartável `postgres:16` de GitHub Actions; o script recusa execução fora desse ambiente.
 - [x] Ligar o smoke ao API CI imediatamente após o smoke de atribuições Edge e antes do smoke Edge ACK, evitando leases pendentes deixadas por cenários posteriores.
 - [x] Verificar falha do heartbeat, abandono do resultado local, expiração natural da lease, takeover e rejeição do fencing token anterior.
 - [x] Verificar evento de controlo numa segunda loja e contagem de movimentos de inventário inalterada.
-- [ ] Executar o novo smoke no PostgreSQL 16 e corrigir eventuais falhas.
-- [ ] Confirmar API CI, Docker Compose smoke, Quality Gates e Security Scans aprovados no mesmo SHA.
+- [x] Executar o smoke no PostgreSQL 16: o log da API CI confirma paragem/restauro do serviço, falha do heartbeat, abandono do resultado local, expiração da lease, takeover, rejeição do fencing antigo, isolamento multi-loja e inventário imutável.
+- [x] Confirmar API CI, Quality Gates, Security Scans e Docker Compose aprovados no mesmo SHA `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f` (runs 46222439383, 46222439356, 46222439352 e 46222439335).
 
-Limite: o smoke de serviço cobre um handler DEVICE_HEARTBEAT sem efeitos de domínio. A atomicidade de handlers transaccionais continua coberta separadamente pelo smoke Edge ACK; este ensaio não activa nem injecta essa registry. A validação operacional permanece pendente até CI verde.
+Limite: o smoke de serviço cobre um handler DEVICE_HEARTBEAT sem efeitos de domínio. A atomicidade de handlers transaccionais continua coberta separadamente pelo smoke Edge ACK; este ensaio não activa nem injecta essa registry. A validação operacional deste cenário está concluída no SHA e runs acima; o smoke usa exclusivamente o serviço PostgreSQL descartável de GitHub Actions.
 
 ---
 
@@ -102,11 +102,11 @@ Limite: o smoke de serviço cobre um handler DEVICE_HEARTBEAT sem efeitos de dom
 
 - [x] Remover logs de traceback/texto de excepção nas falhas de renovação de lease e execução de handlers; manter apenas tipo da excepção e inbox_id.
 - [x] Cobrir com regressões que mensagens sensíveis simuladas não aparecem nos logs de polling nem de execução/renovação.
-- [ ] Confirmar testes focados, suite API e workflows no SHA final.
-- [ ] Prosseguir para ensaio de indisponibilidade PostgreSQL durante polling, heartbeat/lease renewal, falha ao concluir e recuperação após restabelecimento.
-- [ ] Demonstrar recuperação sem ACK implícito, sem duplicação de efeitos de domínio e sem alterações de inventário.
+- [x] Confirmar regressões de diagnóstico seguro na suite API (1815 passed, 1 skipped) e os quatro workflows no SHA `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`.
+- [x] Executar ensaio de indisponibilidade PostgreSQL durante heartbeat/renovação de lease e recuperação após restabelecimento.
+- [x] Demonstrar abandono do resultado local, takeover com fencing monotónico e rejeição do owner antigo, sem ACK implícito nem alterações de inventário.
 
-Limite: esta ronda não prova ainda uma indisponibilidade PostgreSQL real nem a recuperação de uma ligação após restabelecimento. Os testes novos ainda aguardam execução CI; não declarar esta tarefa validada antes disso.
+Limite: o smoke de indisponibilidade usa um handler DEVICE_HEARTBEAT sem efeitos de domínio; handlers transaccionais e ACK continuam cobertos separadamente e fail-closed.
 
 ---
 

@@ -1,9 +1,17 @@
 # PROGRESS — SMART SHELF AI
 
+## Estado actual — 2026-11-29
+
+- Branch: `main`
+- HEAD: `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`
+- EDGE-OBSERVABILITY-VALIDATION-04 e PostgreSQL Edge worker fault injection: validados pelos quatro workflows no mesmo SHA.
+- API CI: 1815 passed, 1 skipped; o log confirma explicitamente `PostgreSQL 16 Edge fault-injection smoke passed`.
+- API CI run: `46222439383`; Quality Gates: `46222439356`; Security Scans: `46222439352`; Docker Compose: `46222439335` — todos SUCCESS.
+
 ## EDGE-OBSERVABILITY-VALIDATION-04 — VALIDADA
 
 - Branch: `main`
-- SHA validado: `8492818b0f6adf41c27790382780fbb9fee1dc99`
+- SHA validado: `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`
 - Testes de chegada tardia adicionados à suite existente `apps/api/tests/test_edge_observability_worker.py` para janelas 15m e diárias.
 - Os testes confirmam actualização dos agregados após inserção tardia, ausência de duplicados e estabilidade dos checkpoints.
 - `apps/api/scripts/postgres_edge_observability_smoke.py` passou em PostgreSQL 16 real, incluindo chegada tardia e replay concorrente, depois de validar rollback por interrupção de transacção, isolamento multi-loja, writer assíncrono e retenção.
@@ -14,10 +22,10 @@
 
 | Workflow | Run | Resultado |
 |---|---:|---|
-| API CI / PostgreSQL 16 | [46221938629](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938629) | **SUCCESS** |
-| Quality Gates | [46221938611](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938611) | **SUCCESS** |
-| Security Scans / OWASP ZAP | [46221938678](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938678) | **SUCCESS** |
-| Docker Compose Smoke | [46221938618](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938618) | **SUCCESS** |
+| API CI / PostgreSQL 16 | [46222439383](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439383) | **SUCCESS** |
+| Quality Gates | [46222439356](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439356) | **SUCCESS** |
+| Security Scans / OWASP ZAP | [46222439352](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439352) | **SUCCESS** |
+| Docker Compose Smoke | [46222439335](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439335) | **SUCCESS** |
 
 API CI: **1815 passed, 1 skipped**. O passo PostgreSQL 16 Edge observability smoke confirmou rollback, replay concorrente, janelas 15m/diárias, chegada tardia sem duplicação, persistência de eventos do supervisor e retenção sem alteração dos ledgers de negócio.
 
@@ -35,10 +43,12 @@ API CI: **1815 passed, 1 skipped**. O passo PostgreSQL 16 Edge observability smo
 - Não declarar a fase concluída até CI e smoke PostgreSQL 16 aprovados.
 
 
-## Estado actual
+## Estado histórico
 - Branch: main
-- SHA validado: f9ff01b477575b8f1ebc8534a940ffac25d1f637
-- Última actualização: 2026-11-27
+- SHA validado naquele marco: f9ff01b477575b8f1ebc8534a940ffac25d1f637
+- Última actualização daquele marco: 2026-11-27
+
+O estado actual está registado no início deste ficheiro.
 
 ## EDGE-INGEST-OBSERVABILITY-01
 - A instrumentação da ingestão HTTP foi validada no SHA 5f4a9a2a944ca7b41ae1206653d3e77c4211b4c8: API CI 46030149210, Quality Gates 46030149206, Security Scans 46030149185 e Docker Compose Smoke 46030149183 — todos SUCCESS.

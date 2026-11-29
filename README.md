@@ -6,7 +6,7 @@ A regressão de chegada tardia foi acrescentada à suite existente: depois da pr
 
 O Docker Compose smoke valida o serviço em estado running/healthy, heartbeat recente, ausência de reinícios durante a observação, UID/GID 65532:65532, root filesystem read-only, capabilities removidas, `no-new-privileges`, tmpfs `/tmp` com noexec/nosuid/nodev e impossibilidade de escrita na imagem.
 
-**Validação final:** SHA `8492818b0f6adf41c27790382780fbb9fee1dc99`; API CI [46221938629](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938629), Quality Gates [46221938611](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938611), Security Scans [46221938678](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938678) e Docker Compose [46221938618](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938618) — todos SUCCESS. API CI: 1815 passed, 1 skipped; smoke PostgreSQL 16 e regressão de chegada tardia passaram.
+**Validação final:** SHA `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`; API CI [46222439383](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439383), Quality Gates [46222439356](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439356), Security Scans [46222439352](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439352) e Docker Compose [46222439335](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439335) — todos SUCCESS no mesmo SHA. API CI: 1815 passed, 1 skipped.
 
 Contrato: [docs/architecture/edge-observability-retention-contract.md](docs/architecture/edge-observability-retention-contract.md).
 

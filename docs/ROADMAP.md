@@ -6,7 +6,7 @@ A regressão de chegada tardia prova que eventos inseridos depois da primeira ag
 
 O Docker Compose smoke valida o worker em execução e healthy, heartbeat recente, ausência de reinícios durante a observação, utilizador 65532:65532, root filesystem read-only, capabilities removidas, no-new-privileges e tmpfs `/tmp` com escrita permitida, sem escrita na imagem.
 
-**Validação final:** SHA `8492818b0f6adf41c27790382780fbb9fee1dc99`; API CI [46221938629](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938629), Quality Gates [46221938611](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938611), Security Scans [46221938678](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938678) e Docker Compose [46221938618](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46221938618) — todos SUCCESS. API CI: 1815 passed, 1 skipped; smoke PostgreSQL 16 e regressão de chegada tardia passaram.
+**Validação final:** SHA `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`; API CI [46222439383](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439383), Quality Gates [46222439356](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439356), Security Scans [46222439352](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439352) e Docker Compose [46222439335](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46222439335) — todos SUCCESS no mesmo SHA. API CI: 1815 passed, 1 skipped.
 
 Contrato: [edge-observability-retention-contract.md](architecture/edge-observability-retention-contract.md).
 
@@ -41,14 +41,14 @@ O Docker Compose mantém o serviço dedicado com utilizador não-root, rootfs re
 
 O commit `c5779e1b02c903db5bfd3b947da01b55814c78aa` acrescenta validação de SIGTERM real ao container, encerramento do processo filho e novo arranque saudável. A CI desse SHA ainda tem de ser confirmada. Não foram executados testes locais nesta ronda.
 
-## 2026-11-27 — Edge worker: fault injection PostgreSQL 16 (implementação publicada; CI pendente)
+## 2026-11-29 — Edge worker: fault injection PostgreSQL 16 (validada)
 
 - Adicionado ensaio distinto para terminação de uma sessão via `pg_terminate_backend` e indisponibilidade total do serviço PostgreSQL através de stop/start do container descartável `postgres:16`.
 - O processo real do worker mantém um handler heartbeat controlado durante a paragem; a renovação da lease falha e o resultado local não pode ser confirmado após a recuperação.
 - O ensaio verifica expiração natural, takeover, fencing token monotónico, rejeição do worker antigo, evento de controlo noutra loja e inventário imutável.
 - O script recusa execução fora de GitHub Actions e exige exactamente um container com a imagem `postgres:16`.
 - Integrado no API CI imediatamente após o smoke de atribuições Edge e antes do smoke Edge ACK, evitando que fixtures posteriores deixem leases expiradas elegíveis para claim.
-- **Validação pendente:** execução do novo smoke e confirmação de API CI, Docker Compose smoke, Quality Gates e Security Scans no mesmo SHA. Não confundir publicação com aprovação.
+- **Validação concluída:** API CI `46222439383`, Quality Gates `46222439356`, Security Scans `46222439352` e Docker Compose `46222439335` — todos SUCCESS no SHA `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`. O log da API CI contém a mensagem final de sucesso do smoke de fault injection.
 
 ---
 
