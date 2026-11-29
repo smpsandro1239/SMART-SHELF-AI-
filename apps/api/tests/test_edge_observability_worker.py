@@ -1,4 +1,4 @@
-"""Service tests for bounded, idempotent Edge observability aggregation."""
+"""Service tests for bounded aggregation, idempotency, and late-arrival replay."""
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
