@@ -245,7 +245,7 @@ def test_revocation_rejects_unauthorized_actor_and_duplicate_revocation(capabili
     )
 
 
-def test_revocation_is_atomic_when_commit_fails(capability_context, monkeypatch):
+def test_grant_is_atomic_when_commit_fails(capability_context, monkeypatch):
     context = capability_context
     db = context["db"]
 
