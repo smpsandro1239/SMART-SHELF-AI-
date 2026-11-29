@@ -1,3 +1,22 @@
+## P1 — EDGE-ACTION-AUTHORIZATION-01 — autorização explícita de ACK (2026-11-29)
+
+**Estado: decisão funcional aprovada; implementação por iniciar.** Âmbito actual limitado à comunicação técnica de ACK. Arquitectura preparada para futuras capacidades físicas, mas nenhuma capacidade física é concedida ou activada.
+
+- [ ] Criar migration posterior à migration mais recente existente para classificação `REPLENISHMENT` das tarefas actuais e concessões de capacidades de ACK por dispositivo.
+- [ ] Persistir concessões/revogações com actor, timestamps, estado e versão; manter histórico append-only e isolamento por loja.
+- [ ] Não inferir capacidades de `device_type`; não aceitar capacidades livres no registo do dispositivo.
+- [ ] Capturar versão/snapshot de autorização na associação; alterações de configuração não podem aumentar permissões de associações existentes.
+- [ ] Validar a política na criação da associação e novamente no ACK, com locks transaccionais e deny-by-default.
+- [ ] Calcular permissões efectivas como capacidades concedidas pelo servidor ∩ política do tipo de tarefa ∩ `allowed_actions`.
+- [ ] Manter associações históricas sem snapshot de política/capacidades em deny-by-default; não fazer backfill permissivo.
+- [ ] Preservar `COMPLETED → REVIEW_REQUIRED`, sem mutações da tarefa ou inventário; manter ACK desactivado por omissão.
+- [ ] Testar capacidade ausente/desconhecida/revogada, task_type ausente/desconhecido, pedido acima da política, snapshot antigo, revogação concorrente, replay, fencing e isolamento multi-loja.
+- [ ] Validar migration upgrade/downgrade e smokes PostgreSQL 16; executar os quatro workflows no mesmo SHA.
+
+Capacidades físicas futuras (ex.: `physical.transport`, `physical.pick`, `physical.replenish`) estão fora do âmbito de implementação e não podem ser concedidas nem usadas nesta fase.
+
+---
+
 ## P1 — Observabilidade histórica Edge e retenção (2026-11-27)
 
 **Estado: implementada e validada.** Retenção de 90 dias para agregações de 15 minutos, agregações diárias e eventos operacionais do supervisor. As fontes de verdade de negócio ficam fora desta política.

@@ -177,3 +177,41 @@ Os endpoints POST/GET são classificados explicitamente como SUPERVISOR_OR_ADMIN
 O registo de revisão é o próprio evento de auditoria, persistido numa única transacção. Nenhuma decisão altera a declaração Edge, estado/versão da tarefa, stock, snapshots ou movimentos. `APPROVED` significa apenas que o supervisor aprovou a declaração, não que o sistema verificou fisicamente a reposição.
 
 **Estado:** implementação publicada nos commits da fase de revisão; testes locais não executados. A CI PostgreSQL 16 e os quatro workflows ainda têm de ser confirmados. Foi acrescentado um smoke PostgreSQL que envia duas chamadas HTTP simultâneas com a mesma chave de idempotência, observa ambos os pedidos bloqueados na linha da tarefa através de `pg_stat_activity` e exige uma única revisão persistida. A execução CI deste smoke permanece pendente. `TASK_ACKNOWLEDGED` continua desactivado por omissão.
+
+
+## 11. EDGE-ACTION-AUTHORIZATION-01 — decisão de âmbito e política (2026-11-29)
+
+**Decisão aprovada: arquitectura híbrida, opção 3.** A implementação actual autoriza apenas a comunicação técnica dos estados `ACCEPTED`, `STARTED` e `COMPLETED`. Estes ACKs não são comandos físicos e não provam execução por um funcionário ou robô.
+
+### Fronteira funcional
+
+- `device_type` identifica a natureza física do dispositivo e nunca concede autorização.
+- As capacidades de comunicação de ACK são concessões explícitas, geridas pelo servidor, auditáveis e versionadas.
+- O tipo operacional das tarefas actuais é `REPLENISHMENT`; não reutilizar `required_skill_code`.
+- `allowed_actions` permanece uma restrição adicional, explícita e imutável da associação.
+- Capacidades físicas futuras (por exemplo, `physical.transport`, `physical.pick`, `physical.replenish`) ficam apenas como extensão arquitectural: não são concedidas, activadas, aceites em payloads nem usadas para autorizar ACK nesta fase.
+
+### Regra de decisão
+
+A autorização efectiva para um ACK é a intersecção entre:
+1. capacidades de comunicação concedidas pelo servidor ao dispositivo;
+2. acções permitidas pela política de servidor para o tipo de tarefa;
+3. `allowed_actions` da associação dispositivo-tarefa.
+
+A ausência, revogação, desconhecimento ou incompatibilidade de qualquer elemento resulta em DENY. O actor ADMIN/SUPERVISOR pode pedir uma associação e indicar uma allowlist mais restritiva, mas não pode conceder capacidades ao dispositivo nem alargar a política do servidor.
+
+A concessão/revogação de capacidades deve ser serializada com a criação de associações e o processamento ACK. Cada associação deve preservar a versão da configuração de capacidades usada na sua criação. Alterações posteriores nunca aumentam permissões retroactivamente; revogações têm efeito imediato no ACK, mesmo que a associação permaneça activa. A implementação deve usar o lock order existente `Store → Task → Device → Assignment`, acrescentando os locks necessários sem criar ciclos.
+
+### Efeitos proibidos
+
+- `ACCEPTED` e `STARTED` apenas registam declarações técnicas.
+- `COMPLETED` apenas cria `REVIEW_REQUIRED`.
+- Nenhum ACK altera estado/versão da tarefa, quantidades, movimentos, snapshots ou inventário.
+- A registry `TASK_ACKNOWLEDGED` mantém-se desactivada por omissão.
+- Não activar capacidades físicas nem criar um fluxo de comandos físicos nesta fase.
+
+### Implementação e compatibilidade
+
+A migração deverá classificar explicitamente as tarefas existentes como `REPLENISHMENT`, sem inferir capacidades para dispositivos existentes. Dispositivos sem concessões explícitas ficam sem autorização para ACK. Associações históricas sem snapshot válido de política/capacidades permanecem deny-by-default; não efectuar backfill permissivo. O contrato de capabilities físicas futuras não implica criar agora uma matriz robô/tarefa.
+
+**Estado:** decisão funcional fechada; implementação persistente, migrations, serviços e testes permanecem por executar e validar.
