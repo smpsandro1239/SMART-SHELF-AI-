@@ -218,8 +218,8 @@ jobs:
           try:
               with open("/app/.edge-observability-write-probe", "w", encoding="utf-8") as handle:
                   handle.write("must-not-write")
-          except PermissionError:
-              pass
+          except OSError as exc:
+              assert exc.errno in (13, 30), f"unexpected write failure: {exc}"
           else:
               raise AssertionError("container image filesystem unexpectedly writable")
           PY
