@@ -1,5 +1,15 @@
 # PROGRESS — SMART SHELF AI
 
+## EDGE-ACTION-AUTHORIZATION-01 — estado de validação (2026-11-29)
+
+- HEAD avaliado: `98f98e0803c18430dc66250d3c826ee0095790a4`.
+- Security Scans: SUCCESS.
+- Docker Compose smoke: SUCCESS.
+- API CI: FAILURE — 1805 passed, 1 skipped, 8 failed, 6 errors.
+- Quality Gates: FAILURE — job API tests; Web TypeScript/production build SUCCESS.
+- Falhas identificadas: fixtures de review/worker sem concessão explícita de `ack.completed`; falhas adicionais em `test_observations.py` que requerem diagnóstico independente.
+- A fase permanece NÃO VALIDADA; não alterar políticas de autorização para contornar os testes.
+
 ## EDGE-ACTION-AUTHORIZATION-01 — incremento 1 implementado; validação em curso (2026-11-29)
 
 - Branch: `main`

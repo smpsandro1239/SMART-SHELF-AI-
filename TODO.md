@@ -7,7 +7,8 @@
 - [x] Revalidação da concessão activa no ACK; revogação invalida imediatamente a autorização.
 - [x] Migration PostgreSQL 16 executada com sucesso; smoke de ACK actualizado após detectar dependência de grants explícitos.
 - [x] Smoke PostgreSQL de ACK e migrações: concluído; o smoke de ACK passou e o smoke de revisão revelou uma segunda fixture que ainda não concedia explicitamente `ack.completed`.
-- [ ] Actualizar a fixture do smoke de revisão e executar novamente suite SQLite/PostgreSQL 16 no SHA seguinte.
+- [x] Actualizar fixtures de integração PostgreSQL de ACK e revisão para conceder capacidades explicitamente.
+- [ ] Corrigir fixtures de revisão humana e worker ACK na suite API; diagnosticar as falhas independentes de observações e executar novamente toda a suite.
 - [ ] Executar os quatro workflows de CI no mesmo SHA e actualizar PROGRESS com evidência.
 
 Capacidades físicas continuam fora do âmbito e não são aceites nem concedidas. Esta fase não altera `COMPLETED → REVIEW_REQUIRED` nem activa `TASK_ACKNOWLEDGED` por omissão.

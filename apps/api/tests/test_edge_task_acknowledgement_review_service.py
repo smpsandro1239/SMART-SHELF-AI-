@@ -13,6 +13,7 @@ from app.edge_task_acknowledgement_review_service import (
 )
 from app.edge_task_acknowledgement_service import apply_edge_task_acknowledgement
 from app.edge_task_assignment_service import create_edge_task_assignment
+from app.edge_device_capability_service import grant_edge_device_capability
 
 
 @pytest.fixture()
@@ -45,6 +46,10 @@ def review_db():
     db.add(task)
     db.commit()
     now = datetime.now(timezone.utc)
+    grant_edge_device_capability(
+        db, store_id=store.id, device_id=device.device_id, capability_key="ack.completed",
+        actor=supervisor, reason="Autorizar ACK concluído para teste de revisão",
+    )
     create_edge_task_assignment(
         db, store_id=store.id, task_id=task.id, device_id=device.device_id, actor=supervisor,
         reason="Associação para revisão", valid_from=now-timedelta(minutes=1),

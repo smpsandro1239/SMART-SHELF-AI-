@@ -15,6 +15,7 @@ from app import models
 from app.database import Base, get_db
 from app.edge_task_acknowledgement_service import apply_edge_task_acknowledgement
 from app.edge_task_assignment_service import create_edge_task_assignment
+from app.edge_device_capability_service import grant_edge_device_capability
 from app.main import app
 import app.main as main_module
 
@@ -50,6 +51,10 @@ def review_api(monkeypatch):
         task=models.ReplenishmentTask(store_id=store.id,shelf_id=shelf.id,product_id=product.id,status="PENDING")
         db.add(task); db.commit()
         now=datetime.now(timezone.utc)
+        grant_edge_device_capability(
+            db, store_id=store.id, device_id=device.device_id, capability_key="ack.completed",
+            actor=actor, reason="Autorizar ACK concluído para teste API de revisão",
+        )
         create_edge_task_assignment(db,store_id=store.id,task_id=task.id,device_id=device.device_id,
             actor=actor,reason="Teste API",valid_from=now-timedelta(minutes=1),
             valid_until=now+timedelta(hours=1),allowed_actions=["COMPLETED"])

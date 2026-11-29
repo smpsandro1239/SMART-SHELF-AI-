@@ -208,6 +208,7 @@ def test_worker_routes_task_acknowledgement_through_fenced_transaction(session_f
     from types import SimpleNamespace
 
     from app.edge_task_assignment_service import create_edge_task_assignment
+    from app.edge_device_capability_service import grant_edge_device_capability
 
     # Drain the fixture heartbeat so the ACK is the next claim.
     assert process_one_edge_event(session_factory, worker_id="edge-worker-ack")
@@ -243,6 +244,10 @@ def test_worker_routes_task_acknowledgement_through_fenced_transaction(session_f
         device_id = device.device_id
         actor = SimpleNamespace(
             id=user.id, role=user.role, store_id=user.store_id, is_active=True,
+        )
+        grant_edge_device_capability(
+            db, store_id=store_id, device_id=device_id, capability_key="ack.completed",
+            actor=actor, reason="Autorizar ACK concluído no teste do worker",
         )
         create_edge_task_assignment(
             db, store_id=store_id, task_id=task_id, device_id=device_id,
