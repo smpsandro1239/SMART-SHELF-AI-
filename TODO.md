@@ -31,8 +31,20 @@ Capacidades físicas continuam fora do âmbito e não são aceites nem concedida
 - [x] Smoke de concorrência integrado no workflow `api-ci.yml`.
 - [x] Teste de rollback da revogação perante falha de commit acrescentado à suite directa.
 - [x] Secção 11 do contrato Edge ACK corrigida para reflectir a implementação existente e distinguir validação anterior de validação pendente.
-- [ ] Validar o novo smoke PostgreSQL, o teste de rollback e os quatro workflows no mesmo SHA.
+- [x] Validar o smoke PostgreSQL, o teste de rollback, a suite API e os quatro workflows no mesmo SHA `b8a5f22681e45efba6149c009f9a11bfc1117bd8`.
 - [ ] Prosseguir auditoria estrita dos call sites/entrypoints e fechar matriz HTTP RBAC e isolamento multi-store.
 - [ ] Definir percurso administrativo controlado de provisionamento e semântica de desactivação/reactivação de dispositivos, sem introduzir endpoint público por defeito.
 
 **Estado:** fase aberta. A implementação dos novos ensaios e a actualização documental estão publicadas; a sua validação CI ainda não foi confirmada. A registry ACK permanece opt-in/desactivada por omissão.
+
+
+**Evidência CI — SHA `b8a5f22681e45efba6149c009f9a11bfc1117bd8`:**
+
+| Workflow | Run ID | Resultado |
+|---|---:|---|
+| API CI / PostgreSQL 16 | `46312298756` | SUCCESS |
+| Smart Shelf quality gates | `46312298798` | SUCCESS |
+| Smart Shelf security scans | `46312298688` | SUCCESS |
+| Demo Docker Compose Smoke | `46312298657` | SUCCESS |
+
+Os quatro runs foram consultados individualmente e têm `head_sha` igual ao SHA acima. No API CI, o passo **Verify PostgreSQL concurrent Edge device capability grants**, a auditoria estrita de rotas e a suite API terminaram com SUCCESS.
