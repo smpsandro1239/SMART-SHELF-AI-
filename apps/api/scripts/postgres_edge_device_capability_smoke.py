@@ -99,6 +99,11 @@ def main() -> None:
         assert len(events) == 1, len(events)
         assert events[0].grant_id == grants[0].id
         assert events[0].actor_user_id == actor_id
+        assert events[0].details == {
+            "capability_key": "ack.accepted",
+            "grant_version": 1,
+        }
+        assert len(events[0].reason.strip()) >= 3
     finally:
         verify.close()
 
