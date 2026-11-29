@@ -47,3 +47,14 @@
 - SHA de código validado: `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`
 - API CI: 1815 passed, 1 skipped.
 - Runs históricos: API CI `46222439383`; Quality Gates `46222439356`; Security Scans `46222439352`; Docker Compose `46222439335` — SUCCESS nesse SHA, não nesta implementação.
+
+
+## EDGE-CAPABILITY-SERVICE-TESTS-01 — extensão PostgreSQL e atomicidade da revogação (2026-11-29)
+
+- A suite dedicada anterior foi validada no SHA `e61e156054cdf75445999b6ce0bdd6a25ecd6cc8`: API CI `46307042820`, Quality Gates `46307042622`, Security Scans `46307042659` e Docker Compose Smoke `46307042681` — os quatro com conclusão SUCCESS e `head_sha` correspondente.
+- Commit `558a38373ab5fb2fb39023be8618ea39986bed71`: criado `apps/api/scripts/postgres_edge_device_capability_smoke.py`. O ensaio usa duas sessões independentes e uma barreira concorrente para tentar conceder `ack.accepted` ao mesmo dispositivo; exige um único grant activo, um evento GRANTED e conflito 409 para o concorrente.
+- Commit `a5aee8e94169815ceef54f4733e47ca6e5ce7022`: integrado o smoke no API CI.
+- Commit `5ba732eebb76b6538df53dea1c376a2d88bd5c14`: acrescentado teste de rollback da revogação quando `commit()` falha.
+- Commit `e5873195ec5c78986d2a981717d0980b22624a5e`: corrigido o estado histórico da secção 11 do contrato Edge ACK.
+- **Validação dos novos incrementos pendente:** não foram executados testes localmente nesta sessão e ainda não foi consultada a conclusão dos workflows disparados pelo SHA final. Não declarar o smoke nem o novo teste aprovados até confirmar API CI, Quality Gates, Security Scans e Docker Compose no mesmo SHA.
+- A fase global `EDGE-OPERATIONAL-RBAC-01` continua aberta. Provisionamento administrativo e semântica de dispositivos DISABLED/reactivados não foram alterados; a registry ACK permanece opt-in/desactivada por omissão.
