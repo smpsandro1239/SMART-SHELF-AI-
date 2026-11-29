@@ -12,6 +12,7 @@ from app import main as main_module, models
 from app.database import SessionLocal
 from app.edge_task_acknowledgement_service import apply_edge_task_acknowledgement
 from app.edge_task_assignment_service import create_edge_task_assignment
+from app.edge_device_capability_service import grant_edge_device_capability
 from app.main import app
 from app.security import create_access_token
 
@@ -49,6 +50,11 @@ def create_fixture(suffix: str) -> tuple[int, int, int, int]:
         db.commit()
 
         now = models.utc_now()
+        grant_edge_device_capability(
+            db, store_id=store.id, device_id=device.device_id,
+            capability_key="ack.completed", actor=supervisor,
+            reason="Permitir ACK concluído no smoke de revisão",
+        )
         create_edge_task_assignment(
             db, store_id=store.id, task_id=task.id, device_id=device.device_id,
             actor=supervisor, reason="Concurrency smoke assignment",
