@@ -276,3 +276,32 @@ def test_revocation_rejects_unknown_grant(capability_context):
     assert (error.value.status_code, error.value.code) == (
         404, "CAPABILITY_GRANT_NOT_FOUND"
     )
+
+
+def test_revocation_is_atomic_when_commit_fails(capability_context, monkeypatch):
+    context = capability_context
+    db = context["db"]
+    created = grant(context)
+    original_commit = db.commit
+
+    def fail_commit():
+        raise RuntimeError("simulated revocation commit failure")
+
+    monkeypatch.setattr(db, "commit", fail_commit)
+    with pytest.raises(RuntimeError, match="simulated revocation commit failure"):
+        revoke_edge_device_capability(
+            db, grant_id=created.id, actor=context["supervisor_a"],
+            reason="Revogação com falha simulada",
+        )
+
+    monkeypatch.setattr(db, "commit", original_commit)
+    db.expire_all()
+    persisted = db.get(models.EdgeDeviceCapabilityGrant, created.id)
+    assert persisted is not None
+    assert persisted.revoked_at is None
+    assert persisted.revoked_by_user_id is None
+    assert persisted.revocation_reason is None
+    events = db.query(models.EdgeDeviceCapabilityEvent).filter_by(
+        grant_id=created.id
+    ).all()
+    assert [event.event_type for event in events] == ["GRANTED"]
