@@ -1,5 +1,13 @@
 # PROGRESS — SMART SHELF AI
 
+## EDGE-ACTION-AUTHORIZATION-01 — correcção das fixtures (2026-11-29)
+
+- HEAD anterior avaliado: `98f98e0803c18430dc66250d3c826ee0095790a4`.
+- API CI e Quality Gates falharam por fixtures de review/worker sem `ack.completed`, e por perda do override de base de dados usado em `test_observations.py`.
+- Commit `728cafa6ac00219cea3188db007c988979dd3186`: concessão explícita adicionada às três fixtures ACK/review; workflows desse SHA ainda em execução no momento desta actualização.
+- A fixture de observações passa agora a reaplicar o override correcto antes de cada teste, restaurando o override anterior no teardown.
+- Nova execução necessária; ainda não declarar validação.
+
 ## EDGE-ACTION-AUTHORIZATION-01 — estado de validação (2026-11-29)
 
 - HEAD avaliado: `98f98e0803c18430dc66250d3c826ee0095790a4`.
