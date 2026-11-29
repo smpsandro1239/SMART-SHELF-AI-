@@ -3,7 +3,7 @@
 ## Estado actual — 2026-11-29
 
 - Branch: `main`
-- HEAD: `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`
+- SHA de código validado: `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f`
 - EDGE-OBSERVABILITY-VALIDATION-04 e PostgreSQL Edge worker fault injection: validados pelos quatro workflows no mesmo SHA.
 - API CI: 1815 passed, 1 skipped; o log confirma explicitamente `PostgreSQL 16 Edge fault-injection smoke passed`.
 - API CI run: `46222439383`; Quality Gates: `46222439356`; Security Scans: `46222439352`; Docker Compose: `46222439335` — todos SUCCESS.

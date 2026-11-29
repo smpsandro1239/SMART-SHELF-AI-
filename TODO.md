@@ -112,7 +112,7 @@ Limite: o smoke de indisponibilidade usa um handler DEVICE_HEARTBEAT sem efeitos
 
 ## P0 — Edge Event Worker autónomo (2026-11-27)
 
-### Implementação publicada — validação pendente
+### Implementação e validação concluídas no SHA b5f5ead
 - [x] Criar runtime de polling dedicado em `app.edge_event_worker`, mantendo o módulo de serviço `app.edge_event_worker`.
 - [x] Expor o entrypoint `python -m app.edge_event_worker`.
 - [x] Implementar espera interruptível, tratamento de falhas de polling e encerramento gracioso por SIGTERM/SIGINT (termina o evento em curso antes de sair).
@@ -120,10 +120,10 @@ Limite: o smoke de indisponibilidade usa um handler DEVICE_HEARTBEAT sem efeitos
 - [x] Adicionar serviço independente `edge-event-worker` no Docker Compose, com restart policy, utilizador não-root, filesystem read-only, capabilities removidas e dependência de DB/migrations.
 - [x] Manter `TASK_ACKNOWLEDGED` fail-closed: o runtime não injecta `BUILTIN_TRANSACTIONAL_HANDLERS`; a injecção transaccional continua explícita.
 - [x] Acrescentar testes unitários do ciclo runtime para shutdown, fila vazia e falha no modo `--once`.
-- [ ] Executar testes focados e suite API no SHA final.
-- [ ] Validar `docker compose config`, build, arranque estável e hardening do `edge-event-worker` no smoke Docker Compose.
-- [ ] Executar smoke PostgreSQL 16 com processo Edge real terminado por SIGKILL, expiração natural da lease, takeover e rejeição de credenciais antigas.
-- [ ] Confirmar API CI, Quality Gates, Security Scans e Docker Compose verdes no mesmo SHA.
+- [x] Executar testes focados e suite API no SHA validado (1815 passed, 1 skipped).
+- [x] Validar `docker compose config`, build, arranque estável, healthcheck, UID não-root, rootfs read-only, capabilities removidas, reinício após SIGKILL/heartbeat obsoleto e shutdown gracioso do `edge-event-worker` no Docker Compose smoke.
+- [x] Executar smoke PostgreSQL 16 com recuperação real após SIGKILL, expiração natural da lease, takeover e rejeição de credenciais antigas; o log da API CI confirma o resultado.
+- [x] Confirmar API CI, Quality Gates, Security Scans e Docker Compose SUCCESS no mesmo SHA `b5f5ead573350d916d7c0b9fd7f2c1ff3dc21a7f` (runs 46222439383, 46222439356, 46222439352 e 46222439335).
 - [ ] Só depois avaliar configuração fail-closed do ACK; não adicionar a flag nem injectar a registry nesta fase.
 
 **Limite conhecido:** o runtime de produção consome eventos com os handlers não transaccionais predefinidos (actualmente DEVICE_HEARTBEAT). Os restantes tipos sem handler configurado seguem a política existente de DEAD_LETTER. O handler transaccional TASK_ACKNOWLEDGED continua fora da injecção de deployment. A existência do processo não constitui autorização de ACK nem de produção.
@@ -154,7 +154,7 @@ Limite: o smoke de indisponibilidade usa um handler DEVICE_HEARTBEAT sem efeitos
 
 ### Decisão de deployment — 2026-11-27
 
-A decisão histórica de não adicionar uma flag sem consumidor real foi respeitada. O processo dedicado `edge-event-worker` foi entretanto implementado e publicado; esta evolução não altera a decisão de manter ACK fail-closed. A validação de crash real e do container continua pendente até os smokes PostgreSQL e Docker Compose passarem no mesmo SHA.
+A decisão histórica de não adicionar uma flag sem consumidor real foi respeitada. O processo dedicado `edge-event-worker` foi entretanto implementado e publicado; esta evolução não altera a decisão de manter ACK fail-closed. A validação de crash real e do container está concluída no SHA e runs acima. A decisão de manter ACK fail-closed permanece inalterada.
 
 ### Restrições não negociáveis
 - `TASK_ACKNOWLEDGED` permanece desactivado por omissão.
