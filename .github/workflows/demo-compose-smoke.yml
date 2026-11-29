@@ -181,6 +181,73 @@ jobs:
           test "$healthy" = "1"
           echo "Verified independent Edge supervisor healthcheck, SIGKILL recovery, stale-heartbeat recovery, graceful SIGTERM shutdown/restart, non-root execution and container hardening."
 
+          # Validate the independent observability worker, including its durable
+          # heartbeat and container hardening, rather than assuming Compose health alone.
+          obs_worker_id="$(docker compose ps -q edge-observability-worker)"
+          test -n "$obs_worker_id"
+          obs_healthy=0
+          for attempt in $(seq 1 90); do
+            obs_state="$(docker inspect "$obs_worker_id" --format '{{.State.Status}}')"
+            obs_health="$(docker inspect "$obs_worker_id" --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}')"
+            if [[ "$obs_state" == "running" && "$obs_health" == "healthy" ]]; then
+              if docker compose exec -T edge-observability-worker python -m app.edge_observability_worker --healthcheck; then
+                obs_healthy=1
+                break
+              fi
+            fi
+            sleep 2
+          done
+          test "$obs_healthy" = "1"
+
+          docker compose exec -T edge-observability-worker python - <<'PY'
+          import json
+          import os
+          import time
+
+          assert os.geteuid() == 65532, f"unexpected effective UID: {os.geteuid()}"
+          heartbeat = "/tmp/edge-observability-heartbeat.json"
+          payload = json.loads(open(heartbeat, encoding="utf-8").read())
+          age = time.time() - float(payload["heartbeat_at"])
+          assert 0 <= age <= 180, f"stale or future heartbeat: age={age}"
+          assert int(payload["pid"]) > 0
+          probe = "/tmp/edge-observability-smoke-write"
+          with open(probe, "w", encoding="utf-8") as handle:
+              handle.write("tmpfs-write-ok")
+          os.unlink(probe)
+          assert not os.access("/app", os.W_OK), "/app unexpectedly writable"
+          try:
+              with open("/app/.edge-observability-write-probe", "w", encoding="utf-8") as handle:
+                  handle.write("must-not-write")
+          except PermissionError:
+              pass
+          else:
+              raise AssertionError("container image filesystem unexpectedly writable")
+          PY
+
+          obs_restart_before="$(docker inspect "$obs_worker_id" --format '{{.RestartCount}}')"
+          sleep 5
+          obs_state_after="$(docker inspect "$obs_worker_id" --format '{{.State.Status}}')"
+          obs_health_after="$(docker inspect "$obs_worker_id" --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}')"
+          obs_restart_after="$(docker inspect "$obs_worker_id" --format '{{.RestartCount}}')"
+          test "$obs_state_after" = "running"
+          test "$obs_health_after" = "healthy"
+          test "$obs_restart_before" = "$obs_restart_after"
+
+          obs_user="$(docker inspect "$obs_worker_id" --format '{{.Config.User}}')"
+          obs_rootfs_read_only="$(docker inspect "$obs_worker_id" --format '{{.HostConfig.ReadonlyRootfs}}')"
+          obs_dropped_caps="$(docker inspect "$obs_worker_id" --format '{{join .HostConfig.CapDrop ","}}')"
+          obs_security_options="$(docker inspect "$obs_worker_id" --format '{{join .HostConfig.SecurityOpt ","}}')"
+          obs_tmpfs="$(docker inspect "$obs_worker_id" --format '{{index .HostConfig.Tmpfs "/tmp"}}')"
+          test "$obs_user" = "65532:65532"
+          test "$obs_rootfs_read_only" = "true"
+          grep -q 'ALL' <<< "$obs_dropped_caps"
+          grep -q 'no-new-privileges:true' <<< "$obs_security_options"
+          test -n "$obs_tmpfs"
+          grep -q 'noexec' <<< "$obs_tmpfs"
+          grep -q 'nosuid' <<< "$obs_tmpfs"
+          grep -q 'nodev' <<< "$obs_tmpfs"
+          echo "Verified observability worker running/healthy, fresh heartbeat, stable restart count, non-root identity, read-only image, dropped capabilities, no-new-privileges and writable /tmp only."
+
           while IFS='|' read -r role email password; do
             response="$(curl --fail --silent --show-error \
               -H 'Content-Type: application/json' \

@@ -189,6 +189,66 @@ def main():
         assert len(fifteen) == 1 and fifteen[0].value_count == 2, fifteen
         assert len(daily) == 1 and daily[0].value_count == 3, daily
 
+    # Insert records after their target windows have already been aggregated.
+    # Their received_at values intentionally remain inside the old windows.
+    with SessionLocal() as db:
+        checkpoints_before_late_arrivals = {
+            name: db.get(models.EdgeObservabilityCheckpoint, name).last_completed_window
+            for name in (
+                "edge-observability-15m-v1",
+                "edge-observability-daily-v1",
+            )
+        }
+        db.add_all([
+            models.EdgeDeviceEventInbox(
+                device_id=device_id,
+                event_id=str(uuid4()),
+                sequence_number=6,
+                event_type="DEVICE_HEARTBEAT",
+                store_id=store_id,
+                shelf_id=None,
+                occurred_at=window_15m + timedelta(minutes=6),
+                payload={"smoke": "late-arrival-15m"},
+                fingerprint_sha256=uuid4().hex + uuid4().hex,
+                received_at=window_15m + timedelta(minutes=6),
+            ),
+            models.EdgeDeviceEventInbox(
+                device_id=device_id,
+                event_id=str(uuid4()),
+                sequence_number=7,
+                event_type="DEVICE_HEARTBEAT",
+                store_id=store_id,
+                shelf_id=None,
+                occurred_at=window_daily + timedelta(hours=13),
+                payload={"smoke": "late-arrival-daily"},
+                fingerprint_sha256=uuid4().hex + uuid4().hex,
+                received_at=window_daily + timedelta(hours=13),
+            ),
+        ])
+        db.commit()
+
+    aggregate_cycle(SessionLocal, now=now, max_windows_per_granularity=96)
+    _run_concurrent_aggregate(now)
+
+    with SessionLocal() as db:
+        assert {
+            name: db.get(models.EdgeObservabilityCheckpoint, name).last_completed_window
+            for name in checkpoints_before_late_arrivals
+        } == checkpoints_before_late_arrivals
+        for granularity, window_start, expected_count in (
+            ("15m", window_15m, 3),
+            ("daily", window_daily, 4),
+        ):
+            rows = db.scalars(select(models.EdgeObservabilityAggregate).where(
+                models.EdgeObservabilityAggregate.store_id == store_id,
+                models.EdgeObservabilityAggregate.granularity == granularity,
+                models.EdgeObservabilityAggregate.window_start == window_start,
+                models.EdgeObservabilityAggregate.metric_name == "events_received",
+                models.EdgeObservabilityAggregate.dimension_value == "ALL",
+            )).all()
+            assert len(rows) == 1, (granularity, rows)
+            assert rows[0].value_count == expected_count, (granularity, rows)
+
     # Exercise the actual asynchronous writer against PostgreSQL, not only a
     # fake session. The bounded queue must flush before graceful shutdown.
     supervisor_instance = f"pg-smoke-{uuid4().hex}"
@@ -235,7 +295,7 @@ def main():
         old_inbox = models.EdgeDeviceEventInbox(
             device_id=device_id,
             event_id=str(uuid4()),
-            sequence_number=6,
+            sequence_number=8,
             event_type="DEVICE_HEARTBEAT",
             store_id=store_id,
             shelf_id=None,
@@ -298,7 +358,8 @@ def main():
     print(
         "PostgreSQL 16 Edge observability smoke passed: interrupted transaction "
         "rolled back, replay and concurrent aggregation remained idempotent, "
-        "15-minute/daily windows were store-scoped, supervisor events persisted, "
+        "15-minute/daily windows were store-scoped, late arrivals were reconciled "
+        "without duplicate aggregates, supervisor events persisted, "
         "retention was bounded, and business ledgers remained unchanged."
     )
 

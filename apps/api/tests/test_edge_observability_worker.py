@@ -83,6 +83,76 @@ def test_aggregation_is_idempotent_and_store_scoped(db_factory):
         assert len(rows) == len({(r.store_id, r.granularity, r.window_start, r.metric_name, r.dimension_value) for r in rows})
 
 
+def test_late_arrivals_reconcile_15m_and_daily_windows_without_duplicates(db_factory):
+    now = datetime(2026, 11, 28, 12, 40, tzinfo=timezone.utc)
+    window_15m = datetime(2026, 11, 28, 12, 15, tzinfo=timezone.utc)
+    window_daily = datetime(2026, 11, 27, 0, 0, tzinfo=timezone.utc)
+
+    _add_inbox(db_factory, 1, "DEVICE_HEARTBEAT", window_15m + timedelta(minutes=2), 1)
+    _add_inbox(db_factory, 1, "DEVICE_HEARTBEAT", window_daily + timedelta(hours=10), 2)
+    with db_factory.begin() as db:
+        db.add_all([
+            models.EdgeObservabilityCheckpoint(
+                job_name="edge-observability-15m-v1",
+                last_completed_window=window_15m + timedelta(minutes=15),
+                updated_at=now,
+            ),
+            models.EdgeObservabilityCheckpoint(
+                job_name="edge-observability-daily-v1",
+                last_completed_window=window_daily + timedelta(days=1),
+                updated_at=now,
+            ),
+        ])
+
+    aggregate_cycle(db_factory, now=now, max_windows_per_granularity=1000)
+
+    def aggregate_rows(granularity, window_start):
+        with db_factory() as db:
+            return db.scalars(select(models.EdgeObservabilityAggregate).where(
+                models.EdgeObservabilityAggregate.store_id == 1,
+                models.EdgeObservabilityAggregate.granularity == granularity,
+                models.EdgeObservabilityAggregate.window_start == window_start,
+                models.EdgeObservabilityAggregate.metric_name == "events_received",
+                models.EdgeObservabilityAggregate.dimension_value == "ALL",
+            )).all()
+
+    assert len(aggregate_rows("15m", window_15m)) == 1
+    assert aggregate_rows("15m", window_15m)[0].value_count == 1
+    assert len(aggregate_rows("daily", window_daily)) == 1
+    assert aggregate_rows("daily", window_daily)[0].value_count == 1
+
+    with db_factory.begin() as db:
+        checkpoints_before = {
+            row.job_name: row.last_completed_window
+            for row in db.scalars(select(models.EdgeObservabilityCheckpoint)).all()
+        }
+
+    # These inbox records arrive after the first aggregation but retain timestamps
+    # inside the already-aggregated 15-minute and daily windows.
+    _add_inbox(db_factory, 1, "DEVICE_HEARTBEAT", window_15m + timedelta(minutes=6), 3)
+    _add_inbox(db_factory, 1, "DEVICE_HEARTBEAT", window_daily + timedelta(hours=13), 4)
+    aggregate_cycle(db_factory, now=now, max_windows_per_granularity=1000)
+    aggregate_cycle(db_factory, now=now, max_windows_per_granularity=1000)
+
+    assert len(aggregate_rows("15m", window_15m)) == 1
+    assert aggregate_rows("15m", window_15m)[0].value_count == 2
+    assert len(aggregate_rows("daily", window_daily)) == 1
+    assert aggregate_rows("daily", window_daily)[0].value_count == 2
+
+    with db_factory() as db:
+        checkpoints_after = {
+            row.job_name: row.last_completed_window
+            for row in db.scalars(select(models.EdgeObservabilityCheckpoint)).all()
+        }
+        assert checkpoints_after == checkpoints_before
+        all_rows = db.scalars(select(models.EdgeObservabilityAggregate)).all()
+        identities = [
+            (row.store_id, row.granularity, _as_utc(row.window_start), row.metric_name, row.dimension_value)
+            for row in all_rows
+        ]
+        assert len(identities) == len(set(identities))
+
+
 def test_checkpoint_naive_timestamp_is_interpreted_as_utc(db_factory):
     now = datetime(2026, 11, 28, 12, 40, tzinfo=timezone.utc)
     with db_factory.begin() as db:
