@@ -54,6 +54,14 @@ def _validate_actor(actor: models.User, store_id: int) -> None:
 
 
 EDGE_TASK_ACTIONS = frozenset({"ACCEPTED", "STARTED", "COMPLETED"})
+EDGE_ACTION_CAPABILITIES = {"ACCEPTED": "ack.accepted", "STARTED": "ack.started", "COMPLETED": "ack.completed"}
+TASK_ACTION_POLICY = {"REPLENISHMENT": EDGE_TASK_ACTIONS}
+
+
+def _task_actions(task: models.ReplenishmentTask) -> frozenset[str]:
+    if not isinstance(task.task_type, str) or task.task_type not in TASK_ACTION_POLICY:
+        raise EdgeTaskAssignmentError(403, "TASK_TYPE_NOT_AUTHORIZED", "O tipo de tarefa não tem política Edge autorizada.")
+    return TASK_ACTION_POLICY[task.task_type]
 
 
 def _normalize_allowed_actions(value: list[str] | tuple[str, ...]) -> list[str]:
@@ -91,6 +99,24 @@ def create_edge_task_assignment(
         if device.status != "ACTIVE":
             raise EdgeTaskAssignmentError(409, "DEVICE_NOT_ACTIVE", "O dispositivo não está activo.")
 
+        task_actions = _task_actions(task)
+        if any(action not in task_actions for action in allowed_actions):
+            raise EdgeTaskAssignmentError(403, "TASK_ACTION_NOT_AUTHORIZED", "A política do tipo de tarefa não permite uma das acções pedidas.")
+        grants = (db.query(models.EdgeDeviceCapabilityGrant)
+            .filter(models.EdgeDeviceCapabilityGrant.device_id == device.device_id,
+                    models.EdgeDeviceCapabilityGrant.store_id == store_id,
+                    models.EdgeDeviceCapabilityGrant.revoked_at.is_(None))
+            .order_by(models.EdgeDeviceCapabilityGrant.grant_version.asc()).all())
+        grants_by_key = {grant.capability_key: grant for grant in grants}
+        if any(EDGE_ACTION_CAPABILITIES[action] not in grants_by_key for action in allowed_actions):
+            raise EdgeTaskAssignmentError(403, "CAPABILITY_NOT_GRANTED", "O dispositivo não tem todas as capacidades de ACK solicitadas.")
+        capability_snapshot = [
+            {"grant_id": grants_by_key[EDGE_ACTION_CAPABILITIES[action]].id,
+             "capability_key": EDGE_ACTION_CAPABILITIES[action],
+             "grant_version": grants_by_key[EDGE_ACTION_CAPABILITIES[action]].grant_version}
+            for action in allowed_actions
+        ]
+
         now = models.utc_now()
         assignment = models.EdgeDeviceTaskAssignment(
             store_id=store_id, task_id=task.id, device_id=device.device_id,
@@ -105,6 +131,8 @@ def create_edge_task_assignment(
                 "task_version": task.task_version,
                 "device_id": device.device_id,
                 "allowed_actions": allowed_actions,
+                "task_type": task.task_type,
+                "capability_grants": capability_snapshot,
             },
             created_at=now,
         ))

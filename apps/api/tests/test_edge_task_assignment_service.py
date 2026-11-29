@@ -12,6 +12,7 @@ from app.edge_task_assignment_service import (
     create_edge_task_assignment,
     revoke_edge_task_assignment,
 )
+from app.edge_device_capability_service import grant_edge_device_capability
 
 
 @pytest.fixture()
@@ -53,6 +54,10 @@ def db_session():
 def test_create_and_revoke_assignment_are_audited_atomically(db_session):
     db, store, actor, task, device = db_session
     start = datetime.now(timezone.utc)
+    grant_edge_device_capability(db, store_id=store.id, device_id=device.device_id,
+                                 capability_key="ack.accepted", actor=actor, reason="Permitir ACK aceite")
+    grant_edge_device_capability(db, store_id=store.id, device_id=device.device_id,
+                                 capability_key="ack.completed", actor=actor, reason="Permitir ACK concluído")
     assignment = create_edge_task_assignment(
         db, store_id=store.id, task_id=task.id, device_id=device.device_id,
         actor=actor, reason="Inspecção e reposição assistida",
@@ -138,6 +143,18 @@ def test_cross_store_device_cannot_be_assigned_to_task(db_session):
             valid_from=datetime.now(timezone.utc),
         )
     assert error.value.status_code == 404
+    assert db.query(models.EdgeDeviceTaskAssignment).count() == 0
+
+
+def test_assignment_rejects_requested_action_without_server_grant(db_session):
+    db, store, actor, task, device = db_session
+    with pytest.raises(EdgeTaskAssignmentError) as error:
+        create_edge_task_assignment(
+            db, store_id=store.id, task_id=task.id, device_id=device.device_id,
+            actor=actor, reason="Sem capacidade concedida",
+            valid_from=datetime.now(timezone.utc), allowed_actions=["ACCEPTED"],
+        )
+    assert error.value.code == "CAPABILITY_NOT_GRANTED"
     assert db.query(models.EdgeDeviceTaskAssignment).count() == 0
 
 

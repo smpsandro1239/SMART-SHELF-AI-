@@ -822,6 +822,7 @@ class ReplenishmentTask(Base):
     task_version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"), nullable=False)
     requested_quantity: Mapped[float | None] = mapped_column(Numeric(12, 3), nullable=True)
     estimated_duration_minutes: Mapped[int] = mapped_column(Integer, default=15, nullable=False)
+    task_type: Mapped[str] = mapped_column(String(32), default="REPLENISHMENT", server_default=text("'REPLENISHMENT'"), nullable=False)
     required_skill_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
@@ -1360,6 +1361,62 @@ class EdgeDevice(Base):
     firmware_version: Mapped[str | None] = mapped_column(String(100), nullable=True)
     battery_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     storage_free_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+
+class EdgeDeviceCapabilityGrant(Base):
+    """Server-managed, individually revocable ACK capability grant."""
+    __tablename__ = "edge_device_capability_grants"
+    __table_args__ = (
+        ForeignKeyConstraint(["device_id", "store_id"], ["edge_devices.device_id", "edge_devices.store_id"],
+                             ondelete="RESTRICT", name="fk_edge_capability_grant_device_store"),
+        CheckConstraint("capability_key IN ('ack.accepted', 'ack.started', 'ack.completed')",
+                        name="ck_edge_capability_grant_key"),
+        CheckConstraint("grant_version > 0", name="ck_edge_capability_grant_version"),
+        CheckConstraint(
+            "(revoked_at IS NULL AND revoked_by_user_id IS NULL AND revocation_reason IS NULL) OR "
+            "(revoked_at IS NOT NULL AND revoked_by_user_id IS NOT NULL AND revocation_reason IS NOT NULL "
+            "AND length(trim(revocation_reason)) >= 3)", name="ck_edge_capability_grant_revocation"),
+        UniqueConstraint("id", "device_id", "store_id", name="uq_edge_capability_grant_identity"),
+        Index("uq_edge_capability_active_device_key", "device_id", "capability_key", unique=True,
+              sqlite_where=text("revoked_at IS NULL"), postgresql_where=text("revoked_at IS NULL")),
+        Index("ix_edge_capability_grant_store_device", "store_id", "device_id", "grant_version"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="RESTRICT"), nullable=False)
+    device_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    capability_key: Mapped[str] = mapped_column(String(40), nullable=False)
+    grant_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    granted_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=True)
+    revocation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class EdgeDeviceCapabilityEvent(Base):
+    """Append-only audit events for capability grants and revocations."""
+    __tablename__ = "edge_device_capability_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["grant_id", "device_id", "store_id"],
+            ["edge_device_capability_grants.id", "edge_device_capability_grants.device_id",
+             "edge_device_capability_grants.store_id"],
+            ondelete="RESTRICT", name="fk_edge_capability_event_grant_identity"),
+        UniqueConstraint("grant_id", "event_type", name="uq_edge_capability_event_type"),
+        CheckConstraint("event_type IN ('GRANTED', 'REVOKED')", name="ck_edge_capability_event_type"),
+        CheckConstraint("length(trim(reason)) >= 3", name="ck_edge_capability_event_reason"),
+        Index("ix_edge_capability_events_device_created", "device_id", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    grant_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    device_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    store_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(8), nullable=False)
+    actor_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    details: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 
 class EdgeDeviceTaskAssignment(Base):

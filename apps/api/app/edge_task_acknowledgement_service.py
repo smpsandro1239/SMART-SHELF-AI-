@@ -71,6 +71,8 @@ def apply_edge_task_acknowledgement(db: Session, event: dict) -> None:
         raise EdgeEventHandlerError("ACK_NOT_AUTHORIZED", retryable=False)
     if task.task_version != task_version:
         raise EdgeEventHandlerError("STALE_TASK_VERSION", retryable=False)
+    if task.task_type != "REPLENISHMENT":
+        raise EdgeEventHandlerError("TASK_TYPE_NOT_AUTHORIZED", retryable=False)
 
     device = (db.query(models.EdgeDevice)
         .filter(models.EdgeDevice.device_id == device_id,
@@ -101,6 +103,23 @@ def apply_edge_task_acknowledgement(db: Session, event: dict) -> None:
     allowed_actions = details.get("allowed_actions", []) if isinstance(details, dict) else []
     if not isinstance(allowed_actions, list) or action not in allowed_actions:
         raise EdgeEventHandlerError("DEVICE_ACTION_NOT_ALLOWED", retryable=False)
+
+    capability_key = {"ACCEPTED": "ack.accepted", "STARTED": "ack.started", "COMPLETED": "ack.completed"}[action]
+    capability_snapshot = details.get("capability_grants", []) if isinstance(details, dict) else []
+    snapshot_entry = next((item for item in capability_snapshot
+                           if isinstance(item, dict) and item.get("capability_key") == capability_key), None)
+    if snapshot_entry is None or type(snapshot_entry.get("grant_id")) is not int:
+        raise EdgeEventHandlerError("DEVICE_CAPABILITY_NOT_AUTHORIZED", retryable=False)
+    active_grant = (db.query(models.EdgeDeviceCapabilityGrant)
+        .filter(models.EdgeDeviceCapabilityGrant.id == snapshot_entry["grant_id"],
+                models.EdgeDeviceCapabilityGrant.device_id == device_id,
+                models.EdgeDeviceCapabilityGrant.store_id == store_id,
+                models.EdgeDeviceCapabilityGrant.capability_key == capability_key,
+                models.EdgeDeviceCapabilityGrant.grant_version == snapshot_entry.get("grant_version"),
+                models.EdgeDeviceCapabilityGrant.revoked_at.is_(None))
+        .with_for_update().first())
+    if active_grant is None:
+        raise EdgeEventHandlerError("DEVICE_CAPABILITY_NOT_AUTHORIZED", retryable=False)
 
     if db.query(models.EdgeTaskAcknowledgement.id).filter(
         models.EdgeTaskAcknowledgement.device_id == device_id,

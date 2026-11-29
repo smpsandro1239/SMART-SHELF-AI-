@@ -9,6 +9,7 @@ from app import models
 from app.database import Base
 from app.edge_task_acknowledgement_service import apply_edge_task_acknowledgement
 from app.edge_task_assignment_service import create_edge_task_assignment
+from app.edge_device_capability_service import grant_edge_device_capability
 
 
 @pytest.fixture()
@@ -38,6 +39,8 @@ def ack_db():
     db.add(task)
     db.commit()
     now = datetime.now(timezone.utc)
+    grant_edge_device_capability(db, store_id=store.id, device_id=device.device_id,
+                                 capability_key="ack.completed", actor=user, reason="Permitir ACK concluído")
     assignment = create_edge_task_assignment(
         db, store_id=store.id, task_id=task.id, device_id=device.device_id,
         actor=user, reason="Associação para teste ACK", valid_from=now - timedelta(minutes=1),
@@ -191,6 +194,20 @@ def test_acknowledgement_rejects_action_not_granted_by_assignment(ack_db):
         apply_edge_task_acknowledgement(db, event)
 
     assert error.value.code == "DEVICE_ACTION_NOT_ALLOWED"
+    assert db.query(models.EdgeTaskAcknowledgement).count() == 0
+
+
+def test_acknowledgement_denied_after_capability_revocation(ack_db):
+    db, _task_id, event = ack_db
+    grant = db.query(models.EdgeDeviceCapabilityGrant).filter_by(capability_key="ack.completed").one()
+    from app.edge_device_capability_service import revoke_edge_device_capability
+    revoke_edge_device_capability(db, grant_id=grant.id,
+                                  actor=db.query(models.User).filter_by(role="SUPERVISOR").one(),
+                                  reason="Capacidade retirada")
+    from app.edge_event_errors import EdgeEventHandlerError
+    with pytest.raises(EdgeEventHandlerError) as error:
+        apply_edge_task_acknowledgement(db, event)
+    assert error.value.code == "DEVICE_CAPABILITY_NOT_AUTHORIZED"
     assert db.query(models.EdgeTaskAcknowledgement).count() == 0
 
 
