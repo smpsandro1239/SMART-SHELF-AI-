@@ -22,3 +22,17 @@
 Os quatro runs foram confirmados como concluídos com `success` e com `head_sha` igual ao SHA indicado. Esta validação comprova os workflows de CI nesse commit; não equivale a certificação, teste de aceitação ou validação operacional numa loja física.
 
 Capacidades físicas continuam fora do âmbito e não são aceites nem concedidas. Esta fase não altera `COMPLETED → REVIEW_REQUIRED` nem activa `TASK_ACKNOWLEDGED` por omissão.
+
+
+## EDGE-OPERATIONAL-RBAC-01 — capabilities Edge (2026-11-29)
+
+- [x] Suite directa de `edge_device_capability_service.py` criada e validada pela CI no SHA `e61e156054cdf75445999b6ce0bdd6a25ecd6cc8`.
+- [x] Smoke PostgreSQL 16 de concorrência de concessões criado em `apps/api/scripts/postgres_edge_device_capability_smoke.py`.
+- [x] Smoke de concorrência integrado no workflow `api-ci.yml`.
+- [x] Teste de rollback da revogação perante falha de commit acrescentado à suite directa.
+- [x] Secção 11 do contrato Edge ACK corrigida para reflectir a implementação existente e distinguir validação anterior de validação pendente.
+- [ ] Validar o novo smoke PostgreSQL, o teste de rollback e os quatro workflows no mesmo SHA.
+- [ ] Prosseguir auditoria estrita dos call sites/entrypoints e fechar matriz HTTP RBAC e isolamento multi-store.
+- [ ] Definir percurso administrativo controlado de provisionamento e semântica de desactivação/reactivação de dispositivos, sem introduzir endpoint público por defeito.
+
+**Estado:** fase aberta. A implementação dos novos ensaios e a actualização documental estão publicadas; a sua validação CI ainda não foi confirmada. A registry ACK permanece opt-in/desactivada por omissão.
