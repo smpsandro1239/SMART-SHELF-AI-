@@ -127,7 +127,7 @@ def _fixture(suffix: str) -> dict[str, int | str]:
         observation = models.Observation(
             shelf_id=shelf.id,
             product_id=product.id,
-            source="postgres_three_way_deadlock_smoke",
+            source="pg_3way_deadlock",
             status="LOW_STOCK",
             confidence=0.95,
             observed_quantity=1,
