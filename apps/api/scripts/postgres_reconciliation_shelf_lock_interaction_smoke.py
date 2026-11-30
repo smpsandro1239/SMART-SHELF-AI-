@@ -106,21 +106,17 @@ def _bearer(user_id: int) -> dict[str, str]:
 
 def _cleanup(data: dict[str, int]) -> None:
     with SessionLocal() as db:
-        db.execute(
-            text(
-                """
-                DELETE FROM inventory_reconciliation_events
-                WHERE reconciliation_id IN (
-                    SELECT id FROM inventory_reconciliations WHERE shelf_id = :shelf_id
-                )
-                """
-            ),
-            {"shelf_id": data["shelf_id"]},
-        )
-        db.execute(
-            text("DELETE FROM inventory_reconciliations WHERE shelf_id = :shelf_id"),
-            {"shelf_id": data["shelf_id"]},
-        )
+        committed_evidence = db.query(models.InventoryReconciliation).filter_by(
+            shelf_id=data["shelf_id"]
+        ).count()
+        if committed_evidence:
+            # The reconciliation event ledger is append-only (migration 0076).
+            # Preserve the committed evidence and every row it references.
+            print(
+                "Preserving smoke fixture because immutable reconciliation "
+                "evidence was committed."
+            )
+            return
         db.execute(text("DELETE FROM shelf_products WHERE shelf_id = :shelf_id"),
                    {"shelf_id": data["shelf_id"]})
         db.execute(text("DELETE FROM shelves WHERE id = :shelf_id"),
