@@ -1,3 +1,21 @@
+## EDGE-OPERATIONAL-RBAC-03-B — deadlock de três vias reproduzido (2026-11-30)
+
+- SHA de código validado: `4f68b716708e16a43f84e2d62c9f1ab8a8e27b04`.
+- Smoke: `apps/api/scripts/postgres_task_creation_assignment_revocation_reconciliation_deadlock_smoke.py`; integrado no `api-ci.yml`, depois do smoke de concorrência das associações Edge.
+- Fixture isolada: Store, SUPERVISOR, Zone, Shelf, Product, ShelfProduct (target 10/minimum 2), EdgeDevice, tarefa inicialmente PENDING, associação Edge criada antes das transições, tarefa concluída com actual_quantity=1, observação LOW_STOCK (quantidade 1/confiança 0.95), política WMS BACKROOM-CI (240 min) e snapshot WMS AVAILABLE com 10 unidades.
+- Três pedidos HTTP reais foram executados em threads/clientes independentes e sessões PostgreSQL independentes: T1 criação aprovada de tarefa (Product → Store); T2 revogação de associação Edge (Store → Task); T3 reconciliação de inventário (Task → Product).
+- O hook SQLAlchemy `after_cursor_execute` pausa cada pedido depois de o primeiro `SELECT ... FOR UPDATE` terminar. A posse dos locks Product, Store e Task foi confirmada separadamente com probes `FOR UPDATE NOWAIT`; não se inferiu posse apenas pela detecção de SQL.
+- O smoke observou em PostgreSQL 16 o grafo completo: T1 PID `167` bloqueado por T2 PID `168`; T2 PID `168` bloqueado por T3 PID `169`; T3 PID `169` bloqueado por T1 PID `167`.
+- PostgreSQL detectou o deadlock e abortou exactamente T3 com SQLSTATE `40P01`. T1 respondeu HTTP 201 e persistiu a tarefa aprovada (quantidade pedida 9) e os eventos CREATED/APPROVED. T2 respondeu HTTP 200 e persistiu `revoked_at` e o evento REVOKED. T3 não persistiu InventoryMovement nem evento INVENTORY_RECONCILED. As verificações de estado persistido passaram.
+- Resultado literal do smoke: `PostgreSQL three-way deadlock smoke PASSED`; `victim=T3`; ciclo e efeitos atómicos confirmados.
+- API CI / PostgreSQL 16 — SUCCESS (Run `46385870172`).
+- Smart Shelf quality gates — SUCCESS (Run `46385870222`).
+- Smart Shelf security scans — SUCCESS (Run `46385870079`).
+- Demo Docker Compose smoke — SUCCESS (Run `46385870134`).
+- Os quatro runs foram consultados individualmente; todos têm estado `completed`, conclusão `success` e `head_sha=4f68b716708e16a43f84e2d62c9f1ab8a8e27b04`.
+- As iterações anteriores falharam primeiro por limite VARCHAR da observação, depois por actor de teste incompleto; ambas foram corrigidas antes do SHA validado. Não foram alterados ficheiros de produção.
+- **Decisão:** deadlock de três vias confirmado. Não foi aplicada correcção local/isolada. A fase de auditoria da ordem global de locks permanece necessária antes de qualquer alteração de produção.
+
 # PROGRESS — SMART SHELF AI
 
 ## EDGE-OPERATIONAL-RBAC-02 — deadlock PostgreSQL confirmado no cenário A (2026-11-30)
