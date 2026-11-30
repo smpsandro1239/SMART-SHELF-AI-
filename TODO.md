@@ -1,3 +1,23 @@
+## EDGE-OPERATIONAL-RBAC-03-B — validação do deadlock de três vias (2026-11-30)
+
+- [x] Implementar `apps/api/scripts/postgres_task_creation_assignment_revocation_reconciliation_deadlock_smoke.py`, sem alterar código de produção.
+- [x] Preparar uma tarefa COMPLETED com associação Edge activa, observação LOW_STOCK e snapshot WMS válido partilhado pelos percursos T1/T3.
+- [x] Coordenar três pedidos HTTP reais em sessões PostgreSQL independentes; pausar após a aquisição efectiva do primeiro row lock.
+- [x] Confirmar a posse inicial de Product, Store e Task através de probes independentes `FOR UPDATE NOWAIT`.
+- [x] Integrar o smoke no `api-ci.yml`.
+- [x] Reproduzir no PostgreSQL 16 o ciclo completo T1(Product→Store) → T2(Store→Task) → T3(Task→Product) → T1.
+- [x] Confirmar SQLSTATE `40P01` e exactamente uma vítima.
+- [x] Verificar atomicidade e auditoria persistida de T1 (criação/aprovação), T2 (revogação Edge) e T3 (movimento/reconciliação).
+- [x] Executar API CI, Quality Gates, Security Scans e Demo Docker Compose Smoke no mesmo SHA.
+
+**Evidência:** SHA `4f68b716708e16a43f84e2d62c9f1ab8a8e27b04`. API CI run `46385870172` — SUCCESS; Quality Gates `46385870222` — SUCCESS; Security Scans `46385870079` — SUCCESS; Demo Docker Compose Smoke `46385870134` — SUCCESS. Os quatro runs foram consultados individualmente e todos reportam `head_sha` igual ao SHA validado.
+
+**Resultado PostgreSQL 16:** T1 PID `167` aguardou T2 PID `168`; T2 PID `168` aguardou T3 PID `169`; T3 PID `169` aguardou T1 PID `167`. O PostgreSQL abortou T3 com `40P01`. T1 sobreviveu e persistiu a nova tarefa e os eventos CREATED/APPROVED; T2 sobreviveu e persistiu a revogação e o evento REVOKED; T3 não deixou movimento nem evento INVENTORY_RECONCILED parcial. O smoke terminou com SUCCESS.
+
+**Estado:** cenário de deadlock de três vias reproduzido e validado. Não foram alterados handlers, serviços, helpers, triggers ou ordem de locks em produção. A confirmação do deadlock não constitui uma correcção: a auditoria da ordem global de locks e a definição de um protocolo consistente continuam pendentes na fase EDGE-OPERATIONAL-RBAC-03.
+
+---
+
 ## EDGE-OPERATIONAL-RBAC-02 — Cenário A: concorrência helper/reconciliação (2026-11-30)
 
 - [x] Criar `apps/api/scripts/postgres_reconciliation_shelf_lock_interaction_smoke.py`, sem alterar código de produção.
