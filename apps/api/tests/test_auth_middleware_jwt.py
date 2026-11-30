@@ -4951,3 +4951,163 @@ def test_bearer_api_cors_preflight_does_not_enable_cookie_credentials(auth_clien
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert "authorization" in response.headers["access-control-allow-headers"].lower()
     assert "access-control-allow-credentials" not in response.headers
+
+
+
+def _staff_workforce_http_cases(store_id: int, employee_id: int, day: int):
+    starts_at = datetime(2027, 1, day, 8, tzinfo=timezone.utc)
+    ends_at = starts_at + timedelta(hours=8)
+    return {
+        "shifts": {
+            "path": "/api/v1/staff/shifts",
+            "model": models.EmployeeShift,
+            "payload": {
+                "store_id": store_id,
+                "employee_id": employee_id,
+                "starts_at": starts_at.isoformat(),
+                "ends_at": ends_at.isoformat(),
+                "break_minutes": 30,
+                "notes": "HTTP authorization test",
+            },
+        },
+        "skills": {
+            "path": "/api/v1/staff/skills",
+            "model": models.EmployeeSkill,
+            "payload": {
+                "store_id": store_id,
+                "employee_id": employee_id,
+                "skill_code": f"HTTP_TEST_SKILL_{day}",
+                "level": 3,
+            },
+        },
+        "availability": {
+            "path": "/api/v1/staff/availability",
+            "model": models.EmployeeAvailability,
+            "payload": {
+                "store_id": store_id,
+                "employee_id": employee_id,
+                "starts_at": starts_at.isoformat(),
+                "ends_at": ends_at.isoformat(),
+                "status": "AVAILABLE",
+                "reason": "HTTP authorization test",
+            },
+        },
+    }
+
+
+def test_staff_workforce_http_endpoints_enforce_supervisor_store_scope_and_employee_denial(auth_client):
+    """The six workforce HTTP endpoints enforce role and store scope with real JWTs."""
+    client, ids, store_ids = auth_client
+    supervisor_headers = bearer(ids["supervisor_a"], "SUPERVISOR")
+    employee_headers = bearer(ids["employee_a"], "EMPLOYEE")
+
+    own_cases = _staff_workforce_http_cases(
+        store_ids["a"], ids["employee_a"], day=5,
+    )
+    for name, case in own_cases.items():
+        created = client.post(
+            case["path"], json=case["payload"], headers=supervisor_headers,
+        )
+        assert created.status_code == 201, f"{name}: {created.text}"
+        body = created.json()
+        assert body["store_id"] == store_ids["a"]
+        assert body["employee_id"] == ids["employee_a"]
+        assert body["created_by_user_id"] == ids["supervisor_a"]
+
+        listed = client.get(
+            case["path"],
+            params={"store_id": store_ids["a"]},
+            headers=supervisor_headers,
+        )
+        assert listed.status_code == 200, f"{name}: {listed.text}"
+        assert any(item["id"] == body["id"] for item in listed.json())
+
+    with main_module.SessionLocal() as db:
+        counts_before_denials = {
+            name: db.query(case["model"]).count()
+            for name, case in own_cases.items()
+        }
+
+    foreign_cases = _staff_workforce_http_cases(
+        store_ids["b"], ids["employee_b"], day=6,
+    )
+    for name, case in own_cases.items():
+        foreign_list = client.get(
+            case["path"],
+            params={"store_id": store_ids["b"]},
+            headers=supervisor_headers,
+        )
+        assert foreign_list.status_code == 403, (
+            f"SUPERVISOR must not list another store's {name}: {foreign_list.text}"
+        )
+
+        employee_list = client.get(
+            case["path"],
+            params={"store_id": store_ids["a"]},
+            headers=employee_headers,
+        )
+        assert employee_list.status_code == 403, (
+            f"EMPLOYEE must not list workforce {name}: {employee_list.text}"
+        )
+
+        foreign_payload = foreign_cases[name]["payload"]
+        supervisor_create_foreign = client.post(
+            case["path"], json=foreign_payload, headers=supervisor_headers,
+        )
+        assert supervisor_create_foreign.status_code == 403, (
+            f"SUPERVISOR must not create another store's {name}: "
+            f"{supervisor_create_foreign.text}"
+        )
+
+        employee_create = client.post(
+            case["path"], json=case["payload"], headers=employee_headers,
+        )
+        assert employee_create.status_code == 403, (
+            f"EMPLOYEE must not create workforce {name}: {employee_create.text}"
+        )
+
+    with main_module.SessionLocal() as db:
+        counts_after_denials = {
+            name: db.query(case["model"]).count()
+            for name, case in own_cases.items()
+        }
+    assert counts_after_denials == counts_before_denials, (
+        "Denied workforce HTTP requests must not persist shifts, skills or availability"
+    )
+
+
+def test_admin_can_manage_staff_workforce_across_stores_over_http(auth_client):
+    """ADMIN can create and list workforce records in both stores through JWT HTTP."""
+    client, ids, store_ids = auth_client
+    admin_headers = bearer(ids["admin"], "ADMIN")
+    created_by_store = {}
+
+    for store_key, employee_key, day in (
+        ("a", "employee_a", 7),
+        ("b", "employee_b", 8),
+    ):
+        store_id = store_ids[store_key]
+        cases = _staff_workforce_http_cases(
+            store_id, ids[employee_key], day=day,
+        )
+        created_by_store[store_key] = {}
+        for name, case in cases.items():
+            created = client.post(
+                case["path"], json=case["payload"], headers=admin_headers,
+            )
+            assert created.status_code == 201, f"{name}: {created.text}"
+            body = created.json()
+            assert body["store_id"] == store_id
+            assert body["employee_id"] == ids[employee_key]
+            assert body["created_by_user_id"] == ids["admin"]
+            created_by_store[store_key][name] = body["id"]
+
+            listed = client.get(
+                case["path"],
+                params={"store_id": store_id},
+                headers=admin_headers,
+            )
+            assert listed.status_code == 200, f"{name}: {listed.text}"
+            assert any(item["id"] == body["id"] for item in listed.json())
+
+    assert set(created_by_store) == {"a", "b"}
