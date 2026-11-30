@@ -247,6 +247,7 @@ def _request_db_override():
             db.execute(text(f"SET LOCAL statement_timeout = '{STATEMENT_TIMEOUT}'"))
         yield db
     finally:
+        _state.label = None
         db.close()
 
 
