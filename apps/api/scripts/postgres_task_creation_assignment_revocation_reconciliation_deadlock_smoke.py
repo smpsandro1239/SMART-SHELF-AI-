@@ -8,6 +8,7 @@ state proves transaction atomicity for both victim and survivors.
 from threading import Event, Lock, Thread, local
 from time import monotonic, sleep
 from datetime import timedelta
+from types import SimpleNamespace
 from uuid import uuid4
 
 from fastapi import Request
@@ -15,10 +16,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, text
 from sqlalchemy.exc import DBAPIError
 
-from app import models
+from app import main as main_module, models
 from app.database import SessionLocal, engine, get_db
 from app.main import app
-from app.security import create_access_token
 
 
 DEADLOCK_TIMEOUT = "15s"
@@ -164,10 +164,10 @@ def _fixture(suffix: str) -> dict[str, int | str]:
         }
 
 
-def _headers(user_id: int) -> dict[str, str]:
-    token, _ = create_access_token(user_id=user_id, role="SUPERVISOR")
-    return {"Authorization": f"Bearer {token}"}
-
+def _headers(_user_id: int) -> dict[str, str]:
+    # The smoke injects its isolated supervisor actor through _request_user,
+    # matching the established PostgreSQL Edge-assignment smoke contract.
+    return {}
 
 def _prepare_completed_task(data: dict[str, int | str]) -> int:
     headers = _headers(int(data["user_id"]))
@@ -400,6 +400,14 @@ def _verify_persisted_outcomes(
 def main() -> None:
     suffix = uuid4().hex[:10]
     data = _fixture(suffix)
+    actor = SimpleNamespace(
+        id=int(data["user_id"]),
+        role="SUPERVISOR",
+        store_id=int(data["store_id"]),
+        is_active=True,
+    )
+    original_request_user = main_module._request_user
+    main_module._request_user = lambda _db, _request: actor
     assignment_id = _prepare_completed_task(data)
     headers = _headers(int(data["user_id"]))
     task_id = int(data["initial_task_id"])
@@ -518,6 +526,7 @@ def main() -> None:
         event.remove(engine, "after_cursor_execute", _after_cursor_execute)
         app.dependency_overrides.clear()
         app.dependency_overrides.update(original_overrides)
+        main_module._request_user = original_request_user
 
 
 if __name__ == "__main__":
