@@ -258,6 +258,10 @@ def _request_db_override(request: Request):
             db.execute(text(f"SET LOCAL statement_timeout = '{STATEMENT_TIMEOUT}'"))
         yield db
     finally:
+        try:
+            db.connection().info.pop("deadlock_smoke_label", None)
+        except Exception:
+            pass
         db.close()
 
 
