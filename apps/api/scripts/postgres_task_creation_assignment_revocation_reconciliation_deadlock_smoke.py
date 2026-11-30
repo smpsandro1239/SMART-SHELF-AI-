@@ -253,6 +253,7 @@ def _request_db_override():
 
 def _run_request(label: str, url: str, payload: dict, headers: dict[str, str]) -> None:
     _state.request_label = label
+    _state.label = label
     try:
         # A separate TestClient and request thread are used for each transaction.
         with TestClient(app) as client:
