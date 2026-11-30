@@ -268,6 +268,12 @@ jobs:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/smart_shelf_ci
           APP_ENV: test
         run: python scripts/postgres_shelf_reconciliation_lineage_smoke.py
+      - name: Verify PostgreSQL reconciliation endpoint and tenant shelf-lock interaction
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/smart_shelf_ci
+          APP_ENV: test
+          JWT_SECRET_KEY: test-only-secret-not-for-production
+        run: python scripts/postgres_reconciliation_shelf_lock_interaction_smoke.py
       - name: Verify PostgreSQL concurrent packaging-unit uniqueness
         env:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/smart_shelf_ci
