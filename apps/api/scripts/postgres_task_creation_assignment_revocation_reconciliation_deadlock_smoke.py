@@ -402,6 +402,7 @@ def main() -> None:
     data = _fixture(suffix)
     actor = SimpleNamespace(
         id=int(data["user_id"]),
+        full_name="PostgreSQL three-way deadlock smoke",
         role="SUPERVISOR",
         store_id=int(data["store_id"]),
         is_active=True,
