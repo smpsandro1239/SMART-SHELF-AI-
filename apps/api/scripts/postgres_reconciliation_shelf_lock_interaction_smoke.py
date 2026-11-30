@@ -387,8 +387,10 @@ def main() -> None:
         )
     finally:
         release_helper.set()
-        helper_thread.join(timeout=TRANSACTION_TIMEOUT_SECONDS)
-        api_thread.join(timeout=TRANSACTION_TIMEOUT_SECONDS)
+        if helper_thread.ident is not None:
+            helper_thread.join(timeout=TRANSACTION_TIMEOUT_SECONDS)
+        if api_thread.ident is not None:
+            api_thread.join(timeout=TRANSACTION_TIMEOUT_SECONDS)
         event.remove(engine, "before_cursor_execute", _pause_before_helper_shelf_lock)
         app.dependency_overrides.clear()
         app.dependency_overrides.update(original_overrides)
