@@ -1,5 +1,22 @@
 # PROGRESS — SMART SHELF AI
 
+## EDGE-OPERATIONAL-RBAC-02 — deadlock PostgreSQL confirmado no cenário A (2026-11-30)
+
+- SHA de código validado: `fb6c071defbc761b9b3391e8336b9bfceb5606ad`.
+- Smoke criado: `apps/api/scripts/postgres_reconciliation_shelf_lock_interaction_smoke.py`; integrado no `api-ci.yml` após as migrações.
+- O ensaio usa duas sessões independentes: uma executa o helper real `_lock_store_scoped_shelf()`; a outra chama o endpoint HTTP real `POST /api/v1/inventory/reconciliations`. Um hook SQLAlchemy limitado ao thread do smoke sincroniza a execução imediatamente antes do lock da Shelf pelo helper.
+- A observação PostgreSQL confirmou que a API estava bloqueada pela transacção helper e que a API já detinha um lock incompatível sobre a Shelf. Ao libertar o helper para tentar bloquear a Shelf, PostgreSQL detectou o ciclo e abortou a transacção API com SQLSTATE `40P01`.
+- Resultado exacto do smoke: `deadlock detected (40P01); victim=api; API wait_event=transactionid; API held Shelf lock before helper release=True`. O helper sobrevivente concluiu; a verificação posterior confirmou zero reconciliações e zero eventos parciais, e preservação da associação ShelfProduct e da hierarquia Shelf/Zone.
+- API CI / PostgreSQL 16 — SUCCESS (Run `46334478332`); o passo específico do novo smoke terminou com SUCCESS.
+- Suite API: **1837 passed, 1 skipped**.
+- Smart Shelf quality gates — SUCCESS (Run `46334478307`).
+- Smart Shelf security scans — SUCCESS (Run `46334478295`).
+- Docker Compose smoke não foi executado neste incremento.
+- Alterações limitadas ao novo smoke e à integração no workflow. Não foram alterados código de produção, helpers, triggers, handlers ou ordem de locks.
+- O smoke limpa as fixtures quando a transacção API é abortada; se uma execução futura persistir reconciliação, preserva o respectivo registo e dependências porque o ledger de eventos é append-only (migration 0076).
+- **Decisão:** deadlock confirmado; não aplicar correcção local/isolada. Próxima tarefa: mapear os caminhos de lock concorrentes e propor uma ordem global que mantenha a autorização pré-lock. Cenários B e C permanecem pendentes. `EDGE-OPERATIONAL-RBAC-01` continua aberta.
+
+
 ## EDGE-OPERATIONAL-RBAC-01 — cobertura HTTP/JWT da gestão workforce validada (2026-11-30)
 
 - SHA inicial desta ronda: `ace59f8ed3301d7c4169b56acd73a573bf99ca8b`.
