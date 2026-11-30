@@ -1,3 +1,5 @@
+# PROGRESS — SMART SHELF AI
+
 ## EDGE-OPERATIONAL-RBAC-03-B — deadlock de três vias reproduzido (2026-11-30)
 
 - SHA de código validado: `4f68b716708e16a43f84e2d62c9f1ab8a8e27b04`.
@@ -15,8 +17,6 @@
 - Os quatro runs foram consultados individualmente; todos têm estado `completed`, conclusão `success` e `head_sha=4f68b716708e16a43f84e2d62c9f1ab8a8e27b04`.
 - As iterações anteriores falharam primeiro por limite VARCHAR da observação, depois por actor de teste incompleto; ambas foram corrigidas antes do SHA validado. Não foram alterados ficheiros de produção.
 - **Decisão:** deadlock de três vias confirmado. Não foi aplicada correcção local/isolada. A fase de auditoria da ordem global de locks permanece necessária antes de qualquer alteração de produção.
-
-# PROGRESS — SMART SHELF AI
 
 ## EDGE-OPERATIONAL-RBAC-02 — deadlock PostgreSQL confirmado no cenário A (2026-11-30)
 
