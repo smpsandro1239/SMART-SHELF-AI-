@@ -1,6 +1,6 @@
 # Inventário de rotas HTTP — SMART SHELF AI
 
-> Atualizado a partir do código da branch `main`, commit `311fecc9e13641e6d5eb55465fda646fb2909601` (21-11-2026). Inclui as rotas versionadas `/api/v1/*` e exclui as duas rotas de health check. A política indicada é a entrada explícita em `apps/api/app/api_security_policy.py`; a cobertura dinâmica é verificada pelo teste `test_every_registered_versioned_api_route_has_an_explicit_method_policy` e pelo auditor `audit_api_route_policy.py --strict`.
+> **Aviso de actualidade (2026-11-30):** o quadro detalhado abaixo é um snapshot histórico gerado a partir do commit `311fecc9e13641e6d5eb55465fda646fb2909601` (21-11-2026), com 128 combinações. Não representa o inventário completo actual. A auditoria estrita dinâmica no SHA `792b3b7396bac62fa421c55bf16b6dd3d342937a` reportou 158 métodos registados, zero `UNCLASSIFIED` e zero fallbacks legados. A regeneração deste quadro permanece pendente; para a política actual, consultar `api_security_policy.py` e o auditor `audit_api_route_policy.py --strict`.
 
 Total de declarações únicas encontradas: **128**.
 

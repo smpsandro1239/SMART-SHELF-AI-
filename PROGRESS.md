@@ -1,5 +1,24 @@
 # PROGRESS — SMART SHELF AI
 
+## EDGE-OPERATIONAL-RBAC-01 — cobertura HTTP/JWT da gestão workforce validada (2026-11-30)
+
+- SHA inicial desta ronda: `ace59f8ed3301d7c4169b56acd73a573bf99ca8b`.
+- SHA de código validado: `792b3b7396bac62fa421c55bf16b6dd3d342937a`.
+- Ficheiro de testes: `apps/api/tests/test_auth_middleware_jwt.py`.
+- Foram acrescentados dois testes HTTP com `TestClient`, Bearer JWT assinado e fixture com `APP_ENV=production`: `test_staff_workforce_http_endpoints_enforce_supervisor_store_scope_and_employee_denial` e `test_admin_can_manage_staff_workforce_across_stores_over_http`.
+- Cobertura dos seis métodos: GET/POST de `/api/v1/staff/shifts`, `/api/v1/staff/skills` e `/api/v1/staff/availability`.
+- SUPERVISOR cria e consulta registos na própria loja; pedidos de leitura/escrita noutra loja recebem 403. EMPLOYEE recebe 403 em leitura e escrita. ADMIN cria e consulta registos nas duas lojas.
+- As contagens das três tabelas são comparadas antes/depois dos pedidos recusados, provando ausência de persistência lateral. O teste HTTP usa SQLite isolado; não é apresentado como smoke PostgreSQL.
+- **Correção da contagem RBAC:** a auditoria estrita dinâmica executada pela API CI reportou **158 métodos**, não 159: 2 PUBLIC, 25 ADMIN_ONLY, 117 SUPERVISOR_OR_ADMIN e 14 EMPLOYEE_ALLOWLIST; zero UNCLASSIFIED e zero fallbacks legados. A contagem 159 da inspecção estática anterior sobrestimou o total em um método e não deve ser usada como inventário autoritativo.
+- API CI / PostgreSQL 16 — SUCCESS (Run `46329421115`).
+- Smart Shelf quality gates — SUCCESS (Run `46329421233`).
+- Smart Shelf security scans — SUCCESS (Run `46329421150`).
+- Demo Docker Compose smoke — SUCCESS (Run `46329421182`).
+- Os quatro runs foram consultados individualmente e têm `head_sha=792b3b7396bac62fa421c55bf16b6dd3d342937a`. API CI e Quality Gates: **1837 passed, 1 skipped**; compilação Python, auditoria estrita, smokes PostgreSQL, build Web, scans e Docker Compose terminaram com SUCCESS.
+- Não foram executados testes localmente nesta ronda; a evidência é exclusivamente da CI.
+- A fase global permanece aberta: faltam a auditoria dos restantes call sites/famílias, a regeneração do inventário detalhado (actualmente histórico com 128 entradas) e as decisões já documentadas sobre provisionamento e dispositivos DISABLED/reactivados.
+
+
 ## EDGE-ACTION-AUTHORIZATION-01 — validação CI concluída (2026-11-29)
 
 - Branch avaliada: `main`.

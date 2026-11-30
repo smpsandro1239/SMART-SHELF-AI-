@@ -1,3 +1,15 @@
+## 2026-11-30 — EDGE-OPERATIONAL-RBAC-01: workforce HTTP/JWT validado
+
+A cobertura de autorização da gestão de colaboradores foi alargada aos seis métodos de shifts, skills e availability, através de pedidos HTTP reais com Bearer JWT assinado. SUPERVISOR consegue criar/consultar apenas na própria loja; pedidos cross-store são recusados com 403. EMPLOYEE não acede à gestão. ADMIN cria e consulta registos nas duas lojas. Os testes verificam que pedidos recusados não deixam registos persistidos.
+
+A auditoria estrita dinâmica integrada no API CI reportou 158 métodos: 2 PUBLIC, 25 ADMIN_ONLY, 117 SUPERVISOR_OR_ADMIN e 14 EMPLOYEE_ALLOWLIST, sem rotas UNCLASSIFIED nem fallbacks legados. Esta contagem corrige a inspecção estática anterior de 159.
+
+**Validação no SHA `792b3b7396bac62fa421c55bf16b6dd3d342937a`:** API CI `46329421115`, Quality Gates `46329421233`, Security Scans `46329421150` e Docker Compose `46329421182` — os quatro SUCCESS no mesmo SHA. API CI e Quality Gates: 1837 passed, 1 skipped. Os testes HTTP usam SQLite isolado; esta validação não afirma que estes seis handlers tenham sido individualmente exercitados por smoke PostgreSQL.
+
+A fase permanece aberta para auditoria dos restantes call sites/famílias, regeneração do inventário detalhado (a tabela actual ainda representa 128 entradas históricas) e decisões de provisionamento e ciclo de vida de dispositivos DISABLED.
+
+---
+
 ## 2026-11-29 — Observabilidade histórica Edge: implementação e validação concluídas
 
 A migration 0105, o agregador independente, UPSERT idempotente, checkpoints transaccionais, isolamento multi-loja, writer assíncrono do supervisor e retenção em lotes de 90 dias estão implementados. A fonte de `events_received` é exclusivamente a inbox durável. A política não purga inbox, processing, ACK, revisões humanas, auditoria de dispositivos ou inventário; não existe endpoint público de métricas.

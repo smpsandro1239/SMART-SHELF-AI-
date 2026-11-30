@@ -32,10 +32,12 @@ Capacidades físicas continuam fora do âmbito e não são aceites nem concedida
 - [x] Teste de rollback da revogação perante falha de commit acrescentado à suite directa.
 - [x] Secção 11 do contrato Edge ACK corrigida para reflectir a implementação existente e distinguir validação anterior de validação pendente.
 - [x] Validar o smoke PostgreSQL, o teste de rollback, a suite API e os quatro workflows no mesmo SHA `b8a5f22681e45efba6149c009f9a11bfc1117bd8`.
-- [ ] Prosseguir auditoria estrita dos call sites/entrypoints e fechar matriz HTTP RBAC e isolamento multi-store.
+- [x] Acrescentar cobertura HTTP/JWT aos seis endpoints de workforce (shifts, skills e availability): SUPERVISOR na própria loja, bloqueio cross-store, EMPLOYEE bloqueado, ADMIN em ambas as lojas e ausência de persistência em pedidos recusados. Validado pela CI no SHA `792b3b7396bac62fa421c55bf16b6dd3d342937a`.
+- [ ] Prosseguir a auditoria dos call sites/entrypoints e das restantes famílias de endpoints para fechar a matriz HTTP RBAC e o isolamento multi-store.
+- [ ] Regenerar `docs/security/http-route-inventory.md`: o quadro actual é histórico (128 combinações); a auditoria estrita dinâmica no SHA `792b3b7396bac62fa421c55bf16b6dd3d342937a` reportou 158 métodos, zero `UNCLASSIFIED` e zero fallbacks legados.
 - [ ] Definir percurso administrativo controlado de provisionamento e semântica de desactivação/reactivação de dispositivos, sem introduzir endpoint público por defeito.
 
-**Estado:** a subfase `EDGE-CAPABILITY-SERVICE-TESTS-01` está concluída e validada pela CI no SHA `b8a5f22681e45efba6149c009f9a11bfc1117bd8`. A fase global `EDGE-OPERATIONAL-RBAC-01` permanece aberta exclusivamente para a auditoria operacional abaixo. A registry ACK permanece opt-in/desactivada por omissão.
+**Estado:** `EDGE-CAPABILITY-SERVICE-TESTS-01` está concluída e validada no SHA `b8a5f22681e45efba6149c009f9a11bfc1117bd8`. A cobertura HTTP/JWT da gestão workforce também está concluída e validada no SHA `792b3b7396bac62fa421c55bf16b6dd3d342937a`. `EDGE-OPERATIONAL-RBAC-01` permanece aberta para a auditoria das restantes famílias/call sites, regeneração do inventário detalhado e decisões de provisionamento/desactivação/reactivação. A registry ACK permanece opt-in/desactivada por omissão.
 
 
 **Evidência CI — SHA `b8a5f22681e45efba6149c009f9a11bfc1117bd8`:**

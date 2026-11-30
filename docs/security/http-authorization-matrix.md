@@ -4,20 +4,20 @@
 
 Este documento regista a política de autorização aplicada pelo middleware HTTP em `apps/api/app/main.py` e a cobertura de integração com tokens JWT assinados. Não substitui a revisão de autorização de cada handler: o middleware decide se o perfil pode invocar uma família de rotas; os handlers continuam responsáveis por validar o âmbito da loja, atribuições e propriedade do recurso.
 
-## Registo declarativo por método e template — 2026-11-21
+## Registo declarativo por método e template — actualizado em 2026-11-30
 
-A autorização está agora declarada em `apps/api/app/api_security_policy.py` através de uma entrada por método HTTP e template FastAPI. O inventário actual contém **128 combinações método/rota**:
+A autorização está declarada em `apps/api/app/api_security_policy.py` através de uma entrada por método HTTP e template FastAPI. A auditoria estrita dinâmica executada no API CI do SHA `792b3b7396bac62fa421c55bf16b6dd3d342937a` encontrou **158 combinações método/rota efectivamente registadas** e 158 políticas explícitas correspondentes:
 
 | Política | Número de rotas | Permissão |
 |---|---:|---|
 | `PUBLIC` | 2 | Apenas os métodos públicos de bootstrap e login |
 | `ADMIN_ONLY` | 25 | ADMIN |
-| `SUPERVISOR_OR_ADMIN` | 88 | SUPERVISOR ou ADMIN |
-| `EMPLOYEE_ALLOWLIST` | 13 | Os três perfis, sujeitos às verificações do handler |
+| `SUPERVISOR_OR_ADMIN` | 117 | SUPERVISOR ou ADMIN |
+| `EMPLOYEE_ALLOWLIST` | 14 | Os três perfis, sujeitos às verificações do handler |
 
-A correspondência de rotas dinâmicas é feita segmento a segmento contra o template registado, e o método tem de coincidir. Por isso, um novo método numa rota existente não herda automaticamente a política de outro método. Os pedidos públicos também são identificados pelo par método/caminho, não apenas pelo caminho.
+Resultado do auditor no mesmo SHA: `unclassified_count=0` e `legacy_fallback_count=0`. Esta evidência corrige a contagem estática anterior de 159, que sobrestimou em um método o inventário efectivamente registado. A correspondência de rotas dinâmicas é feita segmento a segmento contra o template registado, e o método tem de coincidir.
 
-**Fail-closed:** qualquer combinação não declarada é `UNCLASSIFIED` e recebe HTTP 403 para todos os perfis, incluindo ADMIN. Não existe fallback `AUTHENTICATED_STAFF`. A lista de rotas está em [http-route-inventory.md](http-route-inventory.md).
+**Fail-closed:** qualquer combinação não declarada é `UNCLASSIFIED` e recebe HTTP 403 para todos os perfis, incluindo ADMIN. Não existe fallback `AUTHENTICATED_STAFF`. O ficheiro [http-route-inventory.md](http-route-inventory.md) permanece um snapshot histórico de 128 entradas e não deve ser usado como inventário completo actual; a sua regeneração está pendente.
 
 A cobertura dinâmica é garantida por `test_every_registered_versioned_api_route_has_an_explicit_method_policy`, que percorre os `APIRoute` efectivamente registados, e pelo auditor `apps/api/scripts/audit_api_route_policy.py --strict`, integrado no API CI. A matriz central não substitui a autorização por recurso nem o isolamento multi-loja implementado nos handlers.
 
@@ -65,9 +65,28 @@ O gate estrito foi depois executado no API CI [44881182965](https://github.com/s
 | Consulta de histórico de eventos de tarefa (GET `/api/v1/tasks/{id}/events`) | Permitido, sujeito ao âmbito | Permitido, sujeito ao âmbito da loja | Negado pelo middleware |
 | Alertas de observação (listar, avaliar, alterar estado e consultar eventos) | Todas as lojas | Apenas loja própria | Negado pelo middleware |
 | Sessões de captura (listar, criar e fechar) | Global | Apenas loja própria | Negado pelo middleware |
+| Gestão workforce (turnos, competências e disponibilidade) | Todas as lojas | Apenas loja própria | Negado pelo middleware |
 
 **Importante:** a tabela representa as decisões do middleware, não garante por si só acesso ao recurso. ADMIN também pode ser limitado por validações de negócio; SUPERVISOR e EMPLOYEE têm de respeitar o `store_id` e as regras de atribuição implementadas nos handlers. O catálogo de produtos é global por decisão arquitetural; associações SKU–prateleira e dados derivados de imagens mantêm âmbito por loja.
 
+
+## Gestão workforce — cobertura HTTP/JWT dos seis métodos (2026-11-30)
+
+Os endpoints abrangidos são:
+
+- `GET/POST /api/v1/staff/shifts`;
+- `GET/POST /api/v1/staff/skills`;
+- `GET/POST /api/v1/staff/availability`.
+
+Os testes `test_staff_workforce_http_endpoints_enforce_supervisor_store_scope_and_employee_denial` e `test_admin_can_manage_staff_workforce_across_stores_over_http` usam a aplicação FastAPI através de `TestClient`, JWT assinado e a fixture de autenticação com `APP_ENV=production` e SQLite isolado.
+
+Resultados verificados:
+- SUPERVISOR cria e consulta registos na própria loja; GET e POST direccionados à outra loja recebem 403.
+- EMPLOYEE recebe 403 nos métodos GET e POST das três famílias.
+- ADMIN cria e consulta registos nas duas lojas.
+- As contagens de turnos, competências e disponibilidades mantêm-se inalteradas depois dos pedidos recusados.
+
+**Validação CI no SHA `792b3b7396bac62fa421c55bf16b6dd3d342937a`:** API CI [46329421115](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46329421115), Quality Gates [46329421233](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46329421233), Security Scans [46329421150](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46329421150) e Docker Compose [46329421182](https://github.com/smpsandro1239/SMART-SHELF-AI-/actions/runs/46329421182) — todos SUCCESS. Os testes HTTP usam SQLite; esta validação não afirma que estes seis handlers tenham sido individualmente exercitados por smoke PostgreSQL.
 
 ## Validação do upload de imagens
 
