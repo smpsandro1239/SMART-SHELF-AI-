@@ -1,3 +1,19 @@
+## EDGE-OPERATIONAL-RBAC-02 — Cenário A: concorrência helper/reconciliação (2026-11-30)
+
+- [x] Criar `apps/api/scripts/postgres_reconciliation_shelf_lock_interaction_smoke.py`, sem alterar código de produção.
+- [x] Instrumentar apenas o smoke para pausar o helper entre o lock da Zone e o lock da Shelf; executar a rota HTTP real `POST /api/v1/inventory/reconciliations` numa segunda sessão PostgreSQL.
+- [x] Observar PID, `pg_stat_activity`, `pg_blocking_pids()` e lock incompatível na Shelf com `FOR UPDATE NOWAIT`; aplicar `lock_timeout` e `statement_timeout`.
+- [x] Integrar o smoke no API CI imediatamente após `alembic upgrade head`.
+- [x] Validar no PostgreSQL 16 pela API CI: o smoke observou a API a manter o lock da Shelf enquanto aguardava pela transacção helper, e o helper a manter o lock da Zone enquanto aguardava pela Shelf. PostgreSQL detectou deadlock `40P01` e escolheu a transacção API como vítima.
+- [x] Confirmar que o helper sobrevivente concluiu e que não ficou reconciliação/evento parcial; a hierarquia Shelf → Zone e a associação SKU permaneceram íntegras.
+- [ ] Avaliar correcção da ordem de locks sem quebrar a autorização pré-lock; mapear os restantes caminhos e desenhar uma estratégia global antes de alterar produção.
+
+**Evidência:** código validado no SHA `fb6c071defbc761b9b3391e8336b9bfceb5606ad`. API CI run `46334478332` — SUCCESS; Quality Gates `46334478307` — SUCCESS; Security Scans `46334478295` — SUCCESS. API CI: **1837 passed, 1 skipped**. O smoke reportou `deadlock detected (40P01); victim=api`. Docker Compose smoke não foi executado neste incremento, que ficou limitado ao script PostgreSQL e à configuração do API CI.
+
+**Estado:** Cenário A confirmado como deadlock reproduzível no PostgreSQL 16. Nenhuma alteração foi feita nos helpers, triggers, handlers ou restantes mecanismos de produção. A auditoria `EDGE-OPERATIONAL-RBAC-01` permanece aberta; os cenários B e C continuam por testar.
+
+---
+
 ## EDGE-ACTION-AUTHORIZATION-01 — validada ao nível da CI (2026-11-29)
 
 - [x] Decisão funcional opção 3 e política deny-by-default formalizadas no contrato.
