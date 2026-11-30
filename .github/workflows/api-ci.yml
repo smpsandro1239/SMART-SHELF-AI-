@@ -180,6 +180,13 @@ jobs:
           JWT_SECRET_KEY: test-only-secret-not-for-production
         run: python scripts/postgres_edge_task_assignment_smoke.py
 
+      - name: Verify PostgreSQL three-way task creation, Edge revocation and inventory reconciliation deadlock
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/smart_shelf_ci
+          APP_ENV: test
+          JWT_SECRET_KEY: test-only-secret-not-for-production
+        run: python scripts/postgres_task_creation_assignment_revocation_reconciliation_deadlock_smoke.py
+
       - name: Verify PostgreSQL 16 Edge worker session loss, service outage and recovery
         env:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/smart_shelf_ci
