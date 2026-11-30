@@ -10,6 +10,7 @@ from time import monotonic, sleep
 from datetime import timedelta
 from uuid import uuid4
 
+from fastapi import Request
 from fastapi.testclient import TestClient
 from sqlalchemy import event, text
 from sqlalchemy.exc import DBAPIError
@@ -53,7 +54,7 @@ def _sqlstate(error: BaseException | None) -> str | None:
 def _after_cursor_execute(
     _connection, _cursor, statement, _parameters, _context, _executemany
 ) -> None:
-    label = getattr(_state, "label", None)
+    label = _connection.info.get("deadlock_smoke_label")
     if label not in _first_lock_reached:
         return
     sql = statement.lower()
@@ -228,10 +229,20 @@ def _prepare_completed_task(data: dict[str, int | str]) -> int:
         return assignment_id
 
 
-def _request_db_override():
+def _request_db_override(request: Request):
     db = SessionLocal()
-    label = getattr(_state, "request_label", None)
+    path = request.url.path
+    if path == "/api/v1/tasks/from-operational-decision":
+        label = "T1"
+    elif path.endswith("/revoke"):
+        label = "T2"
+    elif path.endswith("/reconcile-inventory"):
+        label = "T3"
+    else:
+        label = None
     try:
+        if label:
+            db.connection().info["deadlock_smoke_label"] = label
         if label:
             db.execute(
                 text("SELECT set_config('application_name', :name, true)"),
@@ -247,13 +258,10 @@ def _request_db_override():
             db.execute(text(f"SET LOCAL statement_timeout = '{STATEMENT_TIMEOUT}'"))
         yield db
     finally:
-        _state.label = None
         db.close()
 
 
 def _run_request(label: str, url: str, payload: dict, headers: dict[str, str]) -> None:
-    _state.request_label = label
-    _state.label = label
     try:
         # A separate TestClient and request thread are used for each transaction.
         with TestClient(app) as client:
@@ -264,8 +272,6 @@ def _run_request(label: str, url: str, payload: dict, headers: dict[str, str]) -
         }
     except BaseException as exc:
         _outcomes[label] = {"error": exc, "sqlstate": _sqlstate(exc)}
-    finally:
-        _state.request_label = None
 
 
 def _probe_row_lock(table: str, row_id: int | str) -> bool:
